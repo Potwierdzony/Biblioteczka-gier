@@ -485,6 +485,9 @@
   .reservation-row button { background:none; border:none; color: var(--red); cursor:pointer; font-family:'JetBrains Mono', monospace; font-size: 11px; }
 
   /* ---- Ranking / statystyki graczy ---- */
+  .stats-live { display: flex; align-items: center; gap: 7px; margin: -4px 0 10px; font: 500 11px 'JetBrains Mono', monospace; color: var(--ink-muted); }
+  .stats-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(31,169,113,.6); animation: statsPulse 2s infinite; }
+  @keyframes statsPulse { 0% { box-shadow: 0 0 0 0 rgba(31,169,113,.55); } 70% { box-shadow: 0 0 0 7px rgba(31,169,113,0); } 100% { box-shadow: 0 0 0 0 rgba(31,169,113,0); } }
   .rank-section-title { font-family:'JetBrains Mono', monospace; font-size: 11px; text-transform:uppercase; letter-spacing:0.06em; color: var(--muted); margin: 18px 0 10px; }
   .rank-section-title:first-child { margin-top: 0; }
   .rank-row { display:flex; align-items:center; gap:10px; margin-bottom: 10px; }
@@ -1396,6 +1399,17 @@
   .tbl-room-also .ic { width: 13px; height: 13px; }
   .tbl-room-chip button { background: none; border: none; cursor: pointer; color: #0C1A2E; padding: 0 4px; display: inline-flex; }
   .tbl-plan-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 13px; }
+  .tbl-where { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(43,123,239,.45); background: linear-gradient(135deg, rgba(43,123,239,.16), rgba(43,123,239,.05)); color: var(--ink); font: inherit; transition: transform .15s, border-color .15s, background .15s; }
+  .tbl-where:hover { transform: translateY(-1px); border-color: var(--accent); background: linear-gradient(135deg, rgba(43,123,239,.26), rgba(43,123,239,.08)); }
+  .tbl-where-ic { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: #fff; }
+  .tbl-where-ic .ic { width: 20px; height: 20px; }
+  .tbl-where-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .tbl-where-txt b { font-size: 14px; }
+  .tbl-where-txt small { font: 500 11.5px 'JetBrains Mono', monospace; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbl-where-go { font-size: 22px; color: var(--accent); line-height: 1; }
+  .tbl-invite-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tbl-invite-banner > .tbl-invite-btns { flex: 0 1 auto; min-width: 0; }
+  .tbl-invite-banner .btn.btn-where { background: #fff; color: #0C1A2E; border: 1px solid rgba(12,26,46,.25); }
   @media (max-width: 900px) {
     .fp-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 42%; }
     .fp-side { border-left: none; border-top: 1px solid var(--border-card); }
@@ -1941,7 +1955,7 @@ function commitGame(id, mutate) {
   return db.ref('games/' + id).transaction(cur => {
     if (cur === null) return cur;
     if (!cur.reservations) cur.reservations = [];
-    if (!cur.history) cur.history = [];
+    cur.history = histOf(cur);
     abortReason = mutate(cur) || '';
     if (abortReason) return; // undefined = przerwij transakcję
     return cur;
@@ -3174,67 +3188,82 @@ function openQr(id) {
   `);
 }
 
-function openStats() {
-  const borrowerCounts = new Map();
-  const gameCounts = new Map();
-  let totalLoans = 0;
-  let totalDurationDays = 0, durationSamples = 0;
+// Historia wypożyczeń zawsze jako tablica (Firebase potrafi zwrócić obiekt, gdy w tablicy są „dziury”)
+function histOf(g) { const h = g && g.history; return Array.isArray(h) ? h.filter(Boolean) : Object.values(h || {}).filter(Boolean); }
+function statsNameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 
+function statsCompute() {
+  const people = new Map(); // klucz → { count, spellings: Map(pisownia → ile) }
+  const gameCounts = new Map();
+  let totalLoans = 0, totalDurationDays = 0, durationSamples = 0;
+  const addPerson = (name) => {
+    const k = statsNameKey(name); if (!k) return;
+    const p = people.get(k) || { count: 0, spellings: new Map() };
+    p.count++; const sp = String(name).trim().replace(/\s+/g, ' ');
+    p.spellings.set(sp, (p.spellings.get(sp) || 0) + 1);
+    people.set(k, p);
+  };
   games.forEach(g => {
-    const hist = g.history || [];
+    const hist = histOf(g);
     let count = hist.length;
     hist.forEach(h => {
-      if (h.borrower) borrowerCounts.set(h.borrower, (borrowerCounts.get(h.borrower) || 0) + 1);
+      addPerson(h.borrower);
       if (h.borrowedDate && h.returnedDate) {
         const days = Math.max(0, (new Date(h.returnedDate) - new Date(h.borrowedDate)) / 86400000);
-        totalDurationDays += days;
-        durationSamples++;
+        totalDurationDays += days; durationSamples++;
       }
     });
-    if (g.status === 'borrowed' && g.borrower) {
-      count++;
-      borrowerCounts.set(g.borrower, (borrowerCounts.get(g.borrower) || 0) + 1);
-    }
+    if (g.status === 'borrowed' && g.borrower) { count++; addPerson(g.borrower); }
     if (count > 0) gameCounts.set(g.name, count);
     totalLoans += count;
   });
+  // wyświetlana pisownia: najczęstsza, przy remisie ta z wielkimi literami
+  const topBorrowers = [...people.values()].map(p => {
+    const name = [...p.spellings.entries()].sort((a, b) => b[1] - a[1] || (b[0] !== b[0].toLowerCase()) - (a[0] !== a[0].toLowerCase()))[0][0];
+    return [name, p.count];
+  }).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pl')).slice(0, 5);
+  const topGames = [...gameCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pl')).slice(0, 5);
+  return { totalLoans, avgDuration: durationSamples ? Math.round(totalDurationDays / durationSamples) : null, topBorrowers, topGames };
+}
 
-  const topBorrowers = [...borrowerCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const topGames = [...gameCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const avgDuration = durationSamples ? Math.round(totalDurationDays / durationSamples) : null;
-  const maxBorrower = topBorrowers[0]?.[1] || 1;
-  const maxGame = topGames[0]?.[1] || 1;
+function statsBodyHtml(initial) {
+  const st = statsCompute();
+  const maxBorrower = st.topBorrowers[0]?.[1] || 1;
+  const maxGame = st.topGames[0]?.[1] || 1;
   const palette = ['#B8935F', '#4F7A57', '#A8483A', '#6B7A8F', '#8F6B8A'];
-
-  const borrowerRows = topBorrowers.length ? topBorrowers.map(([name, count], i) => `
+  const bar = (count, max, i) => `<div class="rank-bar-track"><div class="rank-bar-fill" style="background:${palette[i % palette.length]};${initial ? '' : `width:${(count / max * 100).toFixed(0)}%`}" data-w="${(count / max * 100).toFixed(0)}"></div></div>`;
+  const borrowerRows = st.topBorrowers.length ? st.topBorrowers.map(([name, count], i) => `
     <div class="rank-row">
       <span class="rank-position">${i + 1}</span>
       <span class="rank-label">${avatarHtml(name)}${escapeHtml(name)}</span>
-      <div class="rank-bar-track"><div class="rank-bar-fill" style="background:${palette[i % palette.length]}" data-w="${(count / maxBorrower * 100).toFixed(0)}"></div></div>
+      ${bar(count, maxBorrower, i)}
       <span class="rank-count">${count}x</span>
     </div>`).join('') : `<div class="rank-empty">Brak jeszcze żadnych wypożyczeń.</div>`;
-
-  const gameRows = topGames.length ? topGames.map(([name, count], i) => `
+  const gameRows = st.topGames.length ? st.topGames.map(([name, count], i) => `
     <div class="rank-row">
       <span class="rank-position">${i + 1}</span>
       <span class="rank-label">🎲 ${escapeHtml(name)}</span>
-      <div class="rank-bar-track"><div class="rank-bar-fill" style="background:${palette[i % palette.length]}" data-w="${(count / maxGame * 100).toFixed(0)}"></div></div>
+      ${bar(count, maxGame, i)}
       <span class="rank-count">${count}x</span>
     </div>`).join('') : `<div class="rank-empty">Brak jeszcze żadnych wypożyczeń.</div>`;
+  const now = new Date();
+  return `
+    <div class="stats-live"><i></i>Na żywo · ostatnia aktualizacja ${tblPad(now.getHours())}:${tblPad(now.getMinutes())}:${tblPad(now.getSeconds())}</div>
+    <div class="stats-row" style="margin-bottom:6px">
+      <div class="stat-box"><div class="stat-label">Łącznie wypożyczeń</div><div class="stat-value">${st.totalLoans}</div></div>
+      <div class="stat-box"><div class="stat-label">Śr. czas wypożyczenia</div><div class="stat-value">${st.avgDuration !== null ? st.avgDuration + ' dni' : '—'}</div></div>
+    </div>
+    <div class="rank-section-title">👤 Najaktywniejsi gracze</div>
+    ${borrowerRows}
+    <div class="rank-section-title">🎲 Najpopularniejsze gry</div>
+    ${gameRows}`;
+}
 
+function openStats() {
   openModal(`
     <div class="modal modal-wide">
       <div class="modal-head"><h2 class="display">🏆 Ranking i statystyki</h2><button onclick="closeModal()">✕</button></div>
-      <div class="modal-body">
-        <div class="stats-row" style="margin-bottom:6px">
-          <div class="stat-box"><div class="stat-label">Łącznie wypożyczeń</div><div class="stat-value">${totalLoans}</div></div>
-          <div class="stat-box"><div class="stat-label">Śr. czas wypożyczenia</div><div class="stat-value">${avgDuration !== null ? avgDuration + ' dni' : '—'}</div></div>
-        </div>
-        <div class="rank-section-title">👤 Najaktywniejsi gracze</div>
-        ${borrowerRows}
-        <div class="rank-section-title">🎲 Najpopularniejsze gry</div>
-        ${gameRows}
-      </div>
+      <div class="modal-body" id="stats-body">${statsBodyHtml(true)}</div>
     </div>
   `);
   // Paski rosną od zera po otwarciu modala - jeden, celowy moment animacji.
@@ -3244,6 +3273,11 @@ function openStats() {
       requestAnimationFrame(() => { el.style.width = w + '%'; });
     });
   });
+}
+// Odświeżenie otwartego rankingu, gdy w bazie zmienią się gry (wypożyczenie, zwrot, nowa gra…)
+function statsRefreshIfOpen() {
+  const body = document.getElementById('stats-body');
+  if (body) body.innerHTML = statsBodyHtml(false);
 }
 
 function openImport() {
@@ -4942,6 +4976,30 @@ function tblRender() {
   if (body) body.scrollTop = scroll;
 }
 
+// Sala/strefa stolika: z wyboru na planie (roomId), a dla starszych stolików — rozpoznana z wpisanego miejsca
+function tblRoomOf(t) {
+  if (!t) return null;
+  if (t.roomId) { const r = fpRoom(t.roomId); if (r) return r; }
+  const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+  const place = norm(t.place);
+  if (!place) return null;
+  const code = place.match(/\b([23])\.0([1-7])\b/);
+  if (code) { const r = fpRoom(`${code[1]}.0${code[2]}`); if (r) return r; }
+  let floorHint = null;
+  const fm = place.match(/(?:pietro|pietrze|p\.?)\s*([1-4])\b|\b([1-4])\s*(?:pietro|pietrze|p\b)/);
+  if (fm) floorHint = fm[1] || fm[2];
+  else if (/parter/.test(place)) floorHint = '0';
+  const hits = [];
+  FP_ORDER.forEach(k => {
+    const F = FP_FLOORS[k];
+    F.rooms.filter(r => r.book).concat(F.social || []).forEach(r => {
+      const n = norm(r.name);
+      if (new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}([^a-z]|$)`).test(place)) hits.push({ room: r, floor: k });
+    });
+  });
+  const pick = floorHint ? hits.filter(h => h.floor === floorHint) : hits;
+  return pick.length === 1 ? pick[0] : null;
+}
 function tblDetailHtml(t) {
   const players = tblPlayers(t), seats = tblSeatsOf(t), past = tblIsPast(t);
   const me = tblGetName(), meKey = me ? tblKey(me) : null;
@@ -4956,18 +5014,27 @@ function tblDetailHtml(t) {
     else joinBtn = `<button class="btn btn-outline" disabled>Komplet graczy</button>`;
   }
   const invited = tblView.invited === t.id && !past;
+  const where = tblRoomOf(t);
   const banner = invited ? `<div class="tbl-invite-banner">
       <span style="font-size:30px;display:flex"><svg class="ic"><use href="#i-mail"/></svg></span>
       <div><b>Zaproszenie do stolika!</b><br>${escapeHtml(t.host || 'Ktoś')} zaprasza Cię do gry: <b style="font-size:inherit">${escapeHtml(tblGameName(t))}</b> — ${tblLongDate(t.date)}, ${escapeHtml(t.time)}.
       ${meIn ? 'Masz już tu miejsce.' : full ? 'Niestety wszystkie miejsca są zajęte.' : `Wolne miejsca: ${seats - players.length}.`}</div>
-      ${!meIn && !full ? `<button class="btn" data-join="${t.id}"><svg class="ic"><use href="#i-users"/></svg> Zajmij miejsce</button>` : ''}
+      <div class="tbl-invite-btns">
+        ${!meIn && !full ? `<button class="btn" data-join="${t.id}"><svg class="ic"><use href="#i-users"/></svg> Zajmij miejsce</button>` : ''}
+        ${where ? `<button class="btn btn-where" data-act="plan"><svg class="ic"><use href="#i-map"/></svg> Gdzie gramy?</button>` : ''}
+      </div>
     </div>` : '';
   return `${banner}<div class="tbl-detail">
     <div class="tbl-floor">${tblSceneHtml(t, { size: 'min(560px, 72vw, 64vh)', big: true, interactive: true, badges: true, animate: true })}</div>
     <div class="tbl-dl">
       <div class="tbl-dl-title">${escapeHtml(tblGameName(t))}</div>
       <div class="tbl-dl-row"><span><svg class="ic"><use href="#i-calendar"/></svg></span><span>${tblLongDate(t.date)}<br><small>${escapeHtml(t.time || '')} – ok. ${end}${g && g.duration ? ` (czas gry: ${escapeHtml(g.duration)})` : ''}</small></span></div>
-      <div class="tbl-dl-row"><span><svg class="ic"><use href="#i-pin"/></svg></span><span>${escapeHtml(t.place || '—')}${t.roomId && fpRoom(t.roomId) ? ` <button class="tbl-link tbl-plan-link" data-act="plan"><svg class="ic"><use href="#i-map"/></svg>pokaż na planie</button>` : ''}</span></div>
+      <div class="tbl-dl-row"><span><svg class="ic"><use href="#i-pin"/></svg></span><span>${escapeHtml(t.roomId && fpRoom(t.roomId) ? fpPlaceLabel(fpRoom(t.roomId).room, fpRoom(t.roomId).floor) : (t.place || '—'))}</span></div>
+      ${where ? `<button class="tbl-where" data-act="plan" title="Otwórz plan biura z zaznaczonym miejscem gry">
+        <span class="tbl-where-ic"><svg class="ic"><use href="#i-map"/></svg></span>
+        <span class="tbl-where-txt"><b>Gdzie gramy? Pokaż na planie biura</b><small>${escapeHtml(FP_FLOORS[where.floor].name)} · ${escapeHtml(where.room.name)}${where.room.social ? ' · strefa wspólna' : ''}</small></span>
+        <span class="tbl-where-go">›</span>
+      </button>` : ''}
       <div class="tbl-dl-row"><span><svg class="ic"><use href="#i-star"/></svg></span><span>Organizuje: <b>${escapeHtml(t.host || '—')}</b></span></div>
       <div class="tbl-dl-row"><span><svg class="ic"><use href="#i-users"/></svg></span><span>${players.length} z ${seats} miejsc zajętych${g && g.players ? ` <small>(gra na ${escapeHtml(g.players)} os.)</small>` : ''}</span></div>
       ${!g ? `<div class="tbl-dl-row"><span>📦</span><span><small>Gra spoza biblioteczki — ktoś musi ją przynieść.</small></span></div>` : ''}
@@ -4999,8 +5066,9 @@ function tblOnClick(e) {
     if (act === 'settings') return openAppSettings(() => openTables());
     if (act === 'plan-all') return openFloorViewer({ mode: 'view', floor: '1' });
     if (act === 'plan' && t) {
-      const info = fpRoom(t.roomId);
-      return openFloorViewer({ mode: 'view', floor: info ? info.floor : '1', selected: t.roomId, date: t.date, time: t.time, dur: tblDurationMin((tblGameOf(t) || {}).duration), excludeId: t.id, ownId: t.id });
+      const info = tblRoomOf(t);
+      if (!info) { toast('Ten stolik nie ma sali wybranej na planie — otwieram cały plan biura.'); return openFloorViewer({ mode: 'view', floor: '1' }); }
+      return openFloorViewer({ mode: 'view', floor: info.floor, selected: info.room.id, date: t.date, time: t.time, dur: tblDurationMin((tblGameOf(t) || {}).duration), excludeId: t.id, ownId: t.id });
     }
     if (act === 'name') return tblAskName(() => openTables(), true);
     if (act === 'edit' && t) return openTableForm(t.id);
@@ -6140,14 +6208,16 @@ function fpStatusInfo(r) {
     let txt = c ? (st.overlap ? `W tym czasie gra tu też ${fpWho(st.overlap)}` : 'Strefa wspólna — wskaż jako miejsce gry')
       : (st.day.length ? `${st.day.length} ${tblPlural(st.day.length, 'stolik', 'stoliki', 'stolików')} dziś · bez rezerwacji` : 'Strefa wspólna · bez rezerwacji');
     const own = o.ownId ? tblList.find(x => x.id === o.ownId) : null;
-    if (own && own.roomId && fpNormId(own.roomId) === r.id) txt = `Tu odbywa się ten stolik · ${own.time}–${fpHM(fpTableSpan(own)[1])}`;
-    return { cls: own && own.roomId && fpNormId(own.roomId) === r.id ? 'mine' : 'social', txt, st };
+    const ownHere = !!(own && (tblRoomOf(own) || {}).room === r);
+    if (ownHere) txt = `Tu odbywa się ten stolik · ${own.time}–${fpHM(fpTableSpan(own)[1])}`;
+    return { cls: ownHere ? 'mine' : 'social', txt, st };
   }
   let cls = 'free', txt = c ? 'Nikt jej nie wybrał na ten czas' : (st.day.length ? `${st.day.length} ${tblPlural(st.day.length, 'stolik', 'stoliki', 'stolików')} dziś` : 'Dziś nikt jej nie wybrał');
   if (c && st.overlap) { cls = 'taken'; txt = `Wybrał(a) już ${fpWho(st.overlap)}`; }
   else if (o.seats && r.cap < o.seats) { cls = 'small'; txt = `Za mała: ${r.cap} miejsc, a przy stole ${o.seats} os.`; }
   const own = o.ownId ? tblList.find(x => x.id === o.ownId) : null;
-  if (own && own.roomId && fpNormId(own.roomId) === r.id) { cls = 'mine'; txt = `Tu odbywa się ten stolik · ${own.time}–${fpHM(fpTableSpan(own)[1])}`; }
+  const ownRoom = own ? tblRoomOf(own) : null;
+  if (ownRoom && ownRoom.room.id === r.id) { cls = 'mine'; txt = `Tu odbywa się ten stolik · ${own.time}–${fpHM(fpTableSpan(own)[1])}`; }
   return { cls, txt, st };
 }
 function fpRenderSide() {
@@ -7070,10 +7140,11 @@ gamesRef.on('value', (snapshot) => {
     games = Object.values(val);
   }
   // Zabezpieczenie dla starszych wpisów zapisanych zanim dodano rezerwacje.
-  games.forEach(g => { if (!g.reservations) g.reservations = []; if (!g.history) g.history = []; });
+  games.forEach(g => { if (!g.reservations) g.reservations = []; g.history = histOf(g); });
   firstLoad = false;
   document.getElementById('saveErrorBox').style.display = 'none';
   render();
+  statsRefreshIfOpen();
   activateDueReservations();
   if (wasFirstLoad) {
     handleQrDeepLink();
