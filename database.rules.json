@@ -1,0 +1,127 @@
+{
+  // =====================================================================
+  //  Biblioteczka Gier JFF — reguły Realtime Database
+  //  Wklej w konsoli Firebase: Realtime Database → Reguły → Opublikuj.
+  //
+  //  Zasada: na samej górze wszystko jest zamknięte, a otwierają się
+  //  pojedyncze gałęzie. Dzięki temu każda nowa ścieżka jest domyślnie
+  //  niedostępna, zamiast domyślnie otwarta.
+  // =====================================================================
+
+  "rules": {
+    // domyślna odmowa — dotyczy wszystkiego, co nie zostało wymienione niżej
+    ".read": false,
+    ".write": false,
+
+    // -----------------------------------------------------------------
+    //  CZĘŚĆ WSPÓLNA BIBLIOTECZKI — bez zmian
+    //  Biblioteczka nie ma logowania, więc te gałęzie muszą zostać
+    //  otwarte, tak jak dotąd. Zmienia się tylko to, że są teraz
+    //  wyliczone z nazwy, a nie objęte jedną regułą „wszystko wolno".
+    //  UWAGA: każdy, kto zna adres bazy, nadal może tu pisać.
+    //  Patrz komentarz na końcu pliku.
+    // -----------------------------------------------------------------
+    "games":    { ".read": true, ".write": true },
+    "covers":   { ".read": true, ".write": true },
+    "arcade":   { ".read": true, ".write": true },
+    "tables":   { ".read": true, ".write": true },
+    "settings": { ".read": true, ".write": true },
+    "presence": { ".read": true, ".write": true },
+
+    // -----------------------------------------------------------------
+    //  TRENER PPL — dane osobiste, wyłącznie dla właściciela
+    //  Nikt poza zalogowanym właścicielem nie przeczyta ani nie zapisze
+    //  niczego pod swoim $uid. Sprawdzane jest to przy każdym żądaniu.
+    // -----------------------------------------------------------------
+    "ppl": {
+      // brak reguły odczytu na tym poziomie = nie da się pobrać listy kont
+      "$uid": {
+        ".read":  "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+
+        // --- profil ---
+        "profile": {
+          "name": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "t":    { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+
+        // --- statystyki pytań: /q/PL010-0001 = {s,c,w,last,t} ---
+        "q": {
+          "$qid": {
+            ".validate": "$qid.matches(/^PL[0-9]{3}-[0-9]{4}$/) && newData.hasChildren(['s','t'])",
+            "s":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "c":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "w":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "last": { ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)" },
+            "t":    { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        // --- zakładki: /f/PL010-0001 = {v,t}; v=0 oznacza zdjętą zakładkę ---
+        "f": {
+          "$qid": {
+            ".validate": "$qid.matches(/^PL[0-9]{3}-[0-9]{4}$/) && newData.hasChildren(['v','t'])",
+            "v": { ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)" },
+            "t": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        // --- notatki: /n/PL010-0001 = {x,t} ---
+        "n": {
+          "$qid": {
+            ".validate": "$qid.matches(/^PL[0-9]{3}-[0-9]{4}$/) && newData.hasChildren(['x','t'])",
+            "x": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "t": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        // --- ustawienia trenera: luźny kształt, ale ograniczony rozmiar ---
+        "cfg": {
+          "$k": {
+            ".validate": "newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 64) || newData.hasChildren()",
+            "$i": { ".validate": "newData.isString() && newData.val().length <= 64" }
+          }
+        },
+
+        // --- historia sesji: klucz = znacznik czasu sesji ---
+        "hist": {
+          "$d": {
+            ".validate": "$d.matches(/^[0-9]{10,16}$/) && newData.hasChildren(['d'])",
+            "d":    { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "mode": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "t":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "c":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "pct":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "secs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        // nic poza powyższymi gałęziami nie może powstać pod /ppl/$uid
+        "$other": { ".validate": false }
+      }
+    }
+  }
+
+  // =====================================================================
+  //  Co te reguły robią, a czego nie:
+  //
+  //  ROBIĄ: dane trenera są przypisane do konta Google i nikt inny ich
+  //  nie odczyta ani nie nadpisze. Kształt i rozmiar zapisów jest
+  //  ograniczony, więc nie da się wpompować do bazy dowolnej treści.
+  //  Gałąź /ppl nie pozwala też wylistować kont.
+  //
+  //  NIE ROBIĄ: nie chronią samej biblioteczki (games, covers, arcade,
+  //  tables, settings, presence). Te gałęzie zostają otwarte, bo
+  //  biblioteczka świadomie działa bez logowania — tak było dotąd
+  //  i tak zostaje. Kto zna adres bazy, może tam pisać.
+  //  Gdybyś kiedyś chciał to domknąć, wystarczy dołożyć logowanie
+  //  także w index.html i zamienić ".write": true na
+  //  ".write": "auth != null" — pytania i postęp w trenerze nic na tym
+  //  nie tracą.
+  // =====================================================================
+}

@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trener PPL(A) · Biblioteczka Gier JFF</title>
+<meta name="description" content="Trening do egzaminu teoretycznego PPL(A): 2053 pytania z uzasadnieniem każdej odpowiedzi. Postęp synchronizowany między urządzeniami.">
+<meta name="theme-color" content="#0d3244">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Tokeny przepisane 1:1 z index.html Biblioteczki Gier
+     (blok „Odświeżenie UI: styl Jeppesen ForeFlight"). Zmieniasz je tam —
+     zmień i tutaj, żeby obie strony nie zaczęły się rozjeżdżać. */
+  --bg:#0A1424; --surface:#101C30;
+  --panel:#F5F8FC; --panel2:#E8EEF6;
+  --line:#D3DCE8; --line-dark:#223652;
+  --txt:#0C1A2E; --mut:#51627A; --dim:#74869E;
+  --acc:#2B7BEF; --acc2:#1F6FEB;
+  --ok:#1FA971; --bad:#E5484D; --warn:#F5A524; --flag:#F5A524;
+  --onbg:#F2F6FB; --onbg-mut:#8CA0BA;      /* tekst leżący wprost na tle strony */
+  --page:linear-gradient(180deg,#0F1D33 0,#0A1424 340px,#070E1A 100%);
+  --focus:rgba(61,139,253,.22);
+  --radius:12px; --shadow:none;
+}
+body.light{
+  --bg:#E9EEF5; --surface:#FFFFFF;
+  --panel:#FFFFFF; --panel2:#F1F5FA;
+  --line:#DDE5EF; --line-dark:#D3DCE8;
+  --acc:#1F6FEB; --acc2:#1A5FD0;
+  --ok:#12805A; --bad:#D13438;
+  --onbg:#0C1A2E; --onbg-mut:#5C6F88;
+  --page:linear-gradient(180deg,#F4F7FB,#E9EEF5);
+  --focus:rgba(31,111,235,.20);
+}
+/* Na jasnych kartach akcenty muszą być ciemniejsze — biblioteczka robi
+   dokładnie to samo regułą .card,.modal{--gold:#1F6FEB;--green:#12805A} */
+.card,.gate-card,.qitem,.sheet .gate-card{
+  --acc:#1F6FEB; --ok:#12805A; --bad:#D13438; --flag:#9A6200;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; padding-bottom:40px;
+}
+sub,sup{font-size:.72em}
+a{color:var(--acc)}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.hbar{display:flex;align-items:center;gap:10px;padding:10px 0;max-width:900px;margin:0 auto;padding-left:16px;padding-right:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;margin-right:auto;cursor:pointer;background:none;border:0;color:var(--txt);font-size:16px;padding:0}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#fff;font-size:15px}
+.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav-btn{background:transparent;border:1px solid transparent;color:var(--mut);padding:7px 11px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600}
+.nav-btn:hover{color:var(--txt);background:var(--panel)}
+.nav-btn.on{color:var(--txt);background:var(--panel);border-color:var(--line)}
+/* ---------- generic ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+h1{font-size:26px;margin:22px 0 4px;letter-spacing:-.3px}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);padding:10px 16px;border-radius:11px;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit}
+.btn:hover{border-color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(145deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:9px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.muted{color:var(--mut)}
+.small{font-size:13px}
+/* ---------- sections picker ---------- */
+.secgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.sec{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);cursor:pointer;user-select:none}
+.sec:hover{border-color:var(--acc)}
+.sec.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sec input{accent-color:var(--acc);width:17px;height:17px;flex:none}
+.sec .nm{flex:1;font-size:14px;font-weight:600;line-height:1.25}
+.sec .ct{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.sec .bar{height:3px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.sec .bar i{display:block;height:100%;background:var(--ok)}
+/* ---------- options / toggles ---------- */
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{padding:9px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);cursor:pointer;font-size:14px;font-weight:600}
+.opt.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border-bottom:0}
+.sw .lbl{font-size:14px;font-weight:600}
+.sw .hint{font-size:12.5px;color:var(--mut);font-weight:400;margin-top:2px}
+.toggle{position:relative;width:46px;height:26px;flex:none;border-radius:999px;background:var(--line);border:0;cursor:pointer;transition:background .15s}
+.toggle:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.toggle.on{background:var(--acc)}
+.toggle.on:after{transform:translateX(20px)}
+input[type=number],input[type=text],input[type=search],select{
+  background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;width:100%
+}
+input:focus,select:focus,.btn:focus-visible,.sec:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* ---------- quiz ---------- */
+.qbar{position:sticky;top:51px;z-index:10;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+.prog{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-bottom:9px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .25s}
+.qmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--txt);margin-left:auto}
+.timer.low{color:var(--bad)}
+.qtext{font-size:19px;line-height:1.5;font-weight:600;margin:4px 0 16px}
+.ans{display:flex;gap:12px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:9px;cursor:pointer;color:var(--txt);font:inherit;font-size:15px;line-height:1.45;transition:border-color .12s,background .12s}
+.ans:hover:not(.locked){border-color:var(--acc)}
+.ans .ltr{flex:none;width:26px;height:26px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mut)}
+.ans.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.ans.sel .ltr{background:var(--acc);border-color:var(--acc);color:#fff}
+.ans.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.ans.ok .ltr{background:var(--ok);border-color:var(--ok);color:#06231a}
+.ans.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.ans.bad .ltr{background:var(--bad);border-color:var(--bad);color:#fff}
+.ans.locked{cursor:default}
+.fb{border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;margin:4px 0 2px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.fb.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.navq{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.navq .spacer{flex:1}
+.flagbtn.on{border-color:var(--flag);color:var(--flag)}
+/* ---------- result ---------- */
+.score{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.ring{--p:0;width:118px;height:118px;flex:none;border-radius:50%;
+  background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);
+  display:grid;place-items:center;position:relative}
+.ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--panel)}
+.ring span{position:relative;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.verdict{font-size:22px;font-weight:800;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+/* ---------- review / browse ---------- */
+.qitem{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--panel2)}
+.qitem .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:7px}
+.qitem .txt{font-weight:600;margin-bottom:8px}
+.qitem ul{list-style:none;margin:0;padding:0}
+.qitem li{padding:5px 10px;border-radius:8px;font-size:14px;display:flex;gap:9px}
+.qitem li b{color:var(--mut);font-weight:700;flex:none}
+.qitem li.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.qitem li.bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+/* ---------- uzasadnienie ---------- */
+.why{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:11px;background:var(--panel2);padding:13px 15px;margin:10px 0 2px}
+.why h4{margin:0 0 6px;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:7px}
+.why p{margin:0;font-size:14.5px;line-height:1.6}
+.why .keyline{margin:0 0 8px;font-size:14.5px;line-height:1.55;font-weight:600}
+.why .keyline em{font-style:normal;color:var(--ok)}
+.why .none{color:var(--mut);font-size:13.5px;margin:0}
+.why .why-src{display:block;margin-top:9px;font-size:12px;color:var(--dim)}
+.notebox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.notebox textarea{width:100%;min-height:62px;resize:vertical;background:var(--panel);border:1px solid var(--line);
+  color:var(--txt);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;line-height:1.5}
+.notebox textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.notebox .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin-bottom:5px;display:flex;gap:8px;align-items:center}
+.notebox .saved{color:var(--ok);font-size:11px;opacity:0;transition:opacity .2s}
+.notebox .saved.on{opacity:1}
+.hidden{display:none !important}
+.empty{text-align:center;color:var(--mut);padding:36px 10px;font-size:14px}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.bars{display:grid;gap:7px}
+.barrow{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:center;font-size:13.5px}
+.barrow .track{height:8px;border-radius:5px;background:var(--panel2);overflow:hidden;margin-top:4px}
+.barrow .track i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok))}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.kpi div{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mut)}
+@media (max-width:620px){
+  .qtext{font-size:17px}
+  h1{font-size:22px}
+  .nav-btn{padding:6px 9px;font-size:13px}
+  .brand small{display:none}
+}
+@media print{header,.navq,.qbar{display:none}body{background:#fff;color:#000}}
+
+/* ============ Skórka: język wizualny Biblioteczki Gier JFF ============
+   Ciemne tło strony, treść na jasnych kartach, akcent niebieski,
+   Inter do tekstu i JetBrains Mono do etykiet i liczb.
+   ====================================================================== */
+/* .gate ma display:grid, .acct display:flex — bez tego atrybut hidden nie działa */
+[hidden]{display:none!important}
+/* dopóki trwa logowanie, nie pokazujemy nic spod bramy */
+body.gated>header,body.gated>main{display:none}
+
+body{
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  color:var(--txt);                        /* kolor kart — zajmują większość ekranu */
+  background:var(--page);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+/* etykiety, liczby i wszystko drobne wersalikami — tak jak w biblioteczce */
+kbd,.timer,.qmeta,.eyebrow,.pill,.sec .ct,h3,th,td.num,.ring span,
+.notebox .lbl,.why h4,.brand small,.gate-card .eyebrow{
+  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+
+/* ---------------- elementy leżące wprost na ciemnym tle ---------------- */
+header{background:rgba(10,20,36,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line-dark);color:var(--onbg)}
+body.light header{background:rgba(255,255,255,.94)}
+.brand{color:var(--onbg)}
+.brand .mark{background:var(--acc);color:#fff;border-radius:8px}
+.brand small{color:var(--onbg-mut);letter-spacing:.12em;font-weight:500}
+.nav-btn{color:var(--onbg-mut);border-radius:8px;font-size:13px;font-weight:500;padding:9px 13px;
+  text-decoration:none;display:inline-flex;align-items:center}   /* link „‹ Biblioteczka" ma wyglądać jak reszta nawigacji */
+.nav-btn:hover{color:var(--onbg);background:rgba(61,139,253,.14);border-color:transparent}
+.nav-btn.on{color:#fff;background:var(--acc);border-color:transparent}
+main>section>h1{color:var(--onbg);font-weight:700;letter-spacing:-.01em;font-size:26px}
+main>section>.sub{color:var(--onbg-mut)}
+.qbar{background:rgba(10,20,36,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-dark)}
+body.light .qbar{background:rgba(244,247,251,.94)}
+.qmeta{color:var(--onbg-mut);font-size:11.5px}
+.qmeta .pill{background:var(--surface);border-color:var(--line-dark);color:var(--onbg-mut)}
+.timer{color:var(--onbg)}
+.prog{background:var(--surface);height:5px;border-radius:999px}
+.prog i{background:var(--acc)}
+#bqCount,#bqPage{color:var(--onbg-mut)}
+#bqList>.empty{color:var(--onbg-mut)}
+
+/* ------------------------------- karty -------------------------------- */
+.card{box-shadow:none;border:1px solid var(--line);border-top:3px solid var(--line);
+  border-radius:var(--radius);background:var(--panel)}
+/* szablon ustawia border-color inline — zostawiamy bursztyn tylko na górnej krawędzi */
+#resumeBox{border-color:var(--line)!important;border-top-color:var(--warn)!important}
+h2{font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--txt)}
+h3{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.pill{border-radius:999px;font-weight:500;font-size:11.5px;padding:4px 11px}
+
+/* ------------------------------ przyciski ----------------------------- */
+.btn{border-radius:8px;font-weight:500;font-size:13px;padding:9px 14px;
+  background:var(--panel2);border-color:var(--line);color:var(--txt)}
+.btn:hover{border-color:var(--acc)}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:8px}
+.btn.primary{background:var(--acc);border-color:transparent;color:#fff}
+.btn.primary:hover{background:var(--acc2);filter:none}
+.btn.ghost{background:transparent;border-color:var(--line-dark);color:var(--onbg)}
+.btn.ghost:hover{border-color:var(--acc);background:rgba(61,139,253,.14)}
+.card .btn.ghost,.qitem .btn.ghost{color:var(--txt);border-color:var(--line)}
+.card .btn.ghost:hover,.qitem .btn.ghost:hover{background:var(--panel2)}
+.btn:focus-visible,.sec:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* --------------------- wybór działów i przełączniki -------------------- */
+.sec{background:var(--panel2);border-color:var(--line);border-radius:10px}
+.sec.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sec .nm{font-weight:600;font-size:13.5px}
+.sec .ct{font-size:11px;color:var(--dim)}
+.opt{border-radius:8px;font-size:13px;font-weight:500;padding:8px 14px;
+  background:var(--panel2);border-color:var(--line)}
+.opt.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.toggle.on{background:var(--acc)}
+.sw .lbl{font-size:13.5px}
+.sw .hint{font-size:12px;color:var(--mut)}
+
+/* -------------------------------- pola -------------------------------- */
+input[type=number],input[type=text],input[type=search],select,.notebox textarea{
+  background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px
+}
+input:focus,select:focus,.notebox textarea:focus{
+  outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--focus)
+}
+
+/* ------------------------------ odpowiedzi ----------------------------- */
+.ans{border-radius:10px;background:var(--panel2);border-color:var(--line);font-size:14.5px}
+.ans .ltr{border-radius:7px;background:var(--panel);border-color:var(--line);
+  font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--dim)}
+.ans.sel{border-color:var(--acc)}
+.ans.sel .ltr{background:var(--acc);border-color:var(--acc);color:#fff}
+.ans.ok .ltr{color:#fff}                 /* zielony jest teraz ciemny — tekst musi być jasny */
+.fb{border-radius:10px;font-size:13.5px}
+
+/* ---------------------------- uzasadnienie ----------------------------- */
+.why{border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--acc);
+  background:var(--panel2)}
+.why h4{color:var(--acc);font-size:10px;letter-spacing:.12em;font-weight:500}
+.why .keyline em{color:var(--ok)}
+.notebox textarea{background:var(--panel)}
+.notebox .lbl{font-size:10px;letter-spacing:.12em;color:var(--dim)}
+
+/* --------------------- przeglądarka pytań i wyniki --------------------- */
+.qitem{border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);
+  border-top:3px solid var(--line)}
+.ring:before{background:var(--panel)}
+.ring span{font-weight:600}
+th{font-size:10px;letter-spacing:.12em;color:var(--dim);font-weight:500}
+kbd{background:var(--panel2);border-color:var(--line);color:var(--mut);border-radius:6px}
+
+/* ============================ brama logowania =========================== */
+.gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
+  background:var(--page);background-attachment:fixed}
+/* okno konta to nakładka, nie pełny ekran — jak modal biblioteczki */
+.gate.sheet{background:rgba(5,10,20,.66);backdrop-filter:blur(4px)}
+body.light .gate.sheet{background:rgba(12,26,46,.38)}
+.gate-card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);
+  border-radius:14px;max-width:430px;width:100%;padding:30px 28px 22px;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.45);color:var(--txt)}
+.gate-mark{width:48px;height:48px;margin:0 auto 16px;border-radius:10px;display:grid;
+  place-items:center;font-size:24px;background:var(--acc);color:#fff}
+.eyebrow{font-size:11px;font-weight:500;letter-spacing:.14em;color:var(--acc)}
+.gate-card h1{font-size:25px;font-weight:700;letter-spacing:-.01em;margin:10px 0 8px;color:var(--txt)}
+.gate-card p{margin:0 0 20px;color:var(--mut);font-size:14px;line-height:1.55}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;
+  background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:8px;
+  padding:11px 16px;font:500 14px 'Inter',sans-serif;cursor:pointer}
+.gbtn:hover{background:#f7f8f8;box-shadow:0 1px 3px rgba(60,64,67,.25)}
+.gbtn:disabled{opacity:.6;cursor:progress}
+.gbtn svg{width:18px;height:18px;flex:none}
+.linklike{display:block;width:100%;background:none;border:0;color:var(--mut);
+  font:500 13px 'Inter',sans-serif;cursor:pointer;padding:9px 4px;text-decoration:none}
+.linklike:hover{color:var(--acc)}
+.gate-err{margin-top:14px;padding:10px 13px;border-radius:8px;font-size:13px;line-height:1.5;
+  background:rgba(229,72,77,.10);color:var(--bad);border:1px solid rgba(229,72,77,.32);text-align:left}
+.gate-sep{margin:16px 0 4px;border-top:1px solid var(--line)}
+
+/* ============================= pasek konta ============================= */
+.acct{display:flex;align-items:center;gap:8px;margin-left:6px}
+.acct img{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-dark);background:var(--surface)}
+.acct .who{font-size:12.5px;color:var(--onbg-mut);max-width:130px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.syncdot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none;transition:background .2s}
+.syncdot.ok{background:var(--ok)}
+.syncdot.busy{background:var(--warn)}
+.syncdot.off{background:var(--bad)}
+.syncdot.local{background:var(--onbg-mut)}
+@media (max-width:720px){ .acct .who{display:none} }
+
+/* nawigacja w jednym rzędzie — z linkiem powrotu i paskiem konta robiła się czterolinijkowa */
+@media (max-width:1200px){
+  nav{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  .nav-btn{white-space:nowrap;padding:8px 10px}
+  .brand small{display:none}
+}
+
+/* ===== dolna nawigacja na telefonie — skopiowana z biblioteczki ===== */
+.ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex-shrink:0}
+.bottom-nav{display:none}
+@media (max-width:760px){
+  .wrap{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  nav .nav-btn[data-v],nav a.nav-btn{display:none}   /* te widoki żyją teraz na dole */
+  main>section>h1{font-size:22px}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;
+    background:rgba(10,20,36,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line-dark);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  body.light .bottom-nav{background:rgba(255,255,255,.94)}
+  .bn{flex:1;background:none;border:0;color:var(--onbg-mut);display:flex;flex-direction:column;
+    align-items:center;gap:3px;font:500 10px 'Inter',sans-serif;padding:6px 2px;cursor:pointer;
+    text-decoration:none}
+  .bn .ic{width:22px;height:22px}
+  .bn.on{color:var(--acc)}
+}
+</style>
+</head>
+<body class="gated">
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-mark" aria-hidden="true">✈</div>
+    <div class="eyebrow">BIBLIOTECZKA GIER JFF · TRENING</div>
+    <h1>Trener PPL(A)</h1>
+    <p>2053 pytania do egzaminu teoretycznego, każde z uzasadnieniem poprawnej odpowiedzi.
+       Zaloguj się kontem Google, żeby postęp, zakładki i notatki wędrowały za Tobą
+       między telefonem a komputerem.</p>
+    <button class="gbtn" id="gBtn">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.3 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.2 5.3-4.7 6.9l7.3 5.7c4.3-3.9 6.8-9.7 6.8-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.3 0 20 0 24s1 7.7 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.3 0-11.6-3.8-13.5-9.1l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
+      Zaloguj się kontem Google
+    </button>
+    <div class="gate-err" id="gateErr" hidden></div>
+    <div class="gate-sep"></div>
+    <button class="linklike" id="localBtn">Ćwicz bez logowania — postęp zostanie tylko na tym urządzeniu</button>
+    <a class="linklike" href="./">‹ Wróć do Biblioteczki Gier</a>
+  </div>
+</div>
+<header>
+  <div class="hbar">
+    <button class="brand" onclick="go('home')" title="Strona główna">
+      <span class="mark">✈</span>
+      <span>PPL(A) Trener<small>2053 pytania</small></span>
+    </button>
+    <nav>
+      <button class="nav-btn" data-v="home" onclick="go('home')">Nauka</button>
+      <button class="nav-btn" data-v="browse" onclick="go('browse')">Przeglądaj</button>
+      <button class="nav-btn" data-v="stats" onclick="go('stats')">Statystyki</button>
+      <button class="nav-btn" data-v="settings" onclick="go('settings')">Ustawienia</button>
+      <button class="nav-btn" id="themeBtn" onclick="toggleTheme()" title="Motyw jasny/ciemny">◐</button>
+      <a class="nav-btn" href="./" title="Powrót do Biblioteczki Gier">‹ Biblioteczka</a>
+    </nav>
+    <div class="acct" id="acct" hidden>
+      <span class="syncdot" id="syncDot" title="Stan synchronizacji"></span>
+      <img id="acctImg" alt="" hidden referrerpolicy="no-referrer">
+      <span class="who" id="acctWho"></span>
+      <button class="nav-btn" id="acctBtn" title="Konto i synchronizacja">Konto</button>
+    </div>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3.5c-.5-.5-2.5 0-4 1.5L13.5 8.5 5.3 6.7c-.6-.1-1 .5-.6 1l4.8 3.6-2.7 2.7-2.3-.3c-.5-.1-.8.4-.5.8L6 17l1.5 2.2c.3.4.8.1.8-.4l-.3-2.3 2.7-2.7 3.6 4.8c.4.4 1 .1 1-.6Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v2M12 10v8M17 6v12"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/></symbol>
+</defs></svg>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Nawigacja">
+  <button class="bn" data-v="home"><svg class="ic"><use href="#i-plane"/></svg><span>Nauka</span></button>
+  <button class="bn" data-v="browse"><svg class="ic"><use href="#i-search"/></svg><span>Przeglądaj</span></button>
+  <button class="bn" data-v="stats"><svg class="ic"><use href="#i-chart"/></svg><span>Statystyki</span></button>
+  <button class="bn" data-v="settings"><svg class="ic"><use href="#i-sliders"/></svg><span>Ustawienia</span></button>
+  <a class="bn" href="./"><svg class="ic"><use href="#i-library"/></svg><span>Biblioteczka</span></a>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ HOME ============ -->
+<section id="view-home">
+  <h1>Trening do egzaminu teoretycznego PPL(A)</h1>
+  <p class="sub">Wybierz działy, tryb i rozpocznij. Postęp zapisuje się automatycznie i — po zalogowaniu — wędruje za Tobą między urządzeniami.</p>
+
+  <div id="resumeBox" class="card hidden" style="border-color:var(--warn)">
+    <div class="row">
+      <div style="flex:1;min-width:200px">
+        <h2 style="margin-bottom:2px">Niedokończona sesja</h2>
+        <div class="small muted" id="resumeInfo"></div>
+      </div>
+      <button class="btn primary" onclick="resumeSession()">Wznów</button>
+      <button class="btn ghost" onclick="dropSession()">Odrzuć</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">1. Działy</h2>
+      <div class="row">
+        <button class="btn sm ghost" onclick="pickAll(true)">Zaznacz wszystkie</button>
+        <button class="btn sm ghost" onclick="pickAll(false)">Wyczyść</button>
+      </div>
+    </div>
+    <div class="secgrid" id="secGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Tryb</h2>
+    <div class="opts" id="modeOpts">
+      <button class="opt on" data-mode="learn">📘 Nauka</button>
+      <button class="opt" data-mode="exam">⏱️ Egzamin</button>
+      <button class="opt" data-mode="wrong">🔁 Moje błędy</button>
+      <button class="opt" data-mode="flagged">🔖 Zakładki</button>
+      <button class="opt" data-mode="unseen">✨ Nowe pytania</button>
+    </div>
+    <p class="small muted" id="modeHint" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>3. Ustawienia sesji</h2>
+    <div class="row" style="gap:16px;align-items:flex-end">
+      <div style="flex:1;min-width:150px">
+        <h3>Liczba pytań</h3>
+        <div class="opts" id="countOpts">
+          <button class="opt" data-n="10">10</button>
+          <button class="opt on" data-n="20">20</button>
+          <button class="opt" data-n="40">40</button>
+          <button class="opt" data-n="60">60</button>
+          <button class="opt" data-n="0">Wszystkie</button>
+        </div>
+      </div>
+      <div style="width:150px">
+        <h3>Limit czasu (min)</h3>
+        <input type="number" id="timeLimit" min="0" max="300" step="5" value="30">
+        <div class="small muted" style="margin-top:4px">0 = bez limitu</div>
+      </div>
+      <div style="width:150px">
+        <h3>Próg zaliczenia</h3>
+        <input type="number" id="passMark" min="50" max="100" step="1" value="75">
+        <div class="small muted" style="margin-top:4px">% poprawnych</div>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="sw"><div><div class="lbl">Losowa kolejność pytań</div><div class="hint">Wyłącz, aby iść po kolei wg numeracji w PDF-ie</div></div><button class="toggle on" id="tgShuffle" onclick="tg(this,'shuffle')"></button></div>
+      <div class="sw"><div><div class="lbl">Mieszaj kolejność odpowiedzi</div><div class="hint">Zapobiega uczeniu się pozycji odpowiedzi na pamięć</div></div><button class="toggle" id="tgShuffleA" onclick="tg(this,'shuffleA')"></button></div>
+      <div class="sw"><div><div class="lbl">Natychmiastowa informacja zwrotna</div><div class="hint">W trybie Egzamin wyniki zawsze pokazują się dopiero na końcu</div></div><button class="toggle on" id="tgInstant" onclick="tg(this,'instant')"></button></div>
+      <div class="sw"><div><div class="lbl">Pokazuj uzasadnienie od razu</div><div class="hint">Po odpowiedzi rozwija panel „Dlaczego ta odpowiedź”. Przy błędzie pokazuje się zawsze.</div></div><button class="toggle on" id="tgWhyAuto" onclick="tg(this,'whyAuto')"></button></div>
+      <div class="sw"><div><div class="lbl">Automatyczne przejście po poprawnej odpowiedzi</div><div class="hint">Wyłączone, żeby zdążyć przeczytać uzasadnienie</div></div><button class="toggle" id="tgAutoNext" onclick="tg(this,'autoNext')"></button></div>
+      <div class="sw"><div><div class="lbl">Priorytet dla pytań słabo opanowanych</div><div class="hint">Częściej losuje pytania, w których się mylisz lub których jeszcze nie znasz</div></div><button class="toggle on" id="tgSmart" onclick="tg(this,'smart')"></button></div>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" style="font-size:15px;padding:13px 26px" onclick="startSession()">Rozpocznij ▸</button>
+      <span class="pill" id="poolInfo">—</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="view-quiz" class="hidden">
+  <div class="qbar">
+    <div class="prog"><i id="progBar" style="width:0%"></i></div>
+    <div class="qmeta">
+      <span id="qPos">1 / 20</span>
+      <span class="pill" id="qSec">—</span>
+      <span class="pill" id="qId">—</span>
+      <span id="qScore"></span>
+      <span class="timer" id="qTimer">00:00</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext" id="qText"></div>
+    <div id="qAnswers"></div>
+    <div id="qFeedback"></div>
+    <div class="navq">
+      <button class="btn ghost" id="btnPrev" onclick="prevQ()">◂ Wstecz</button>
+      <button class="btn ghost flagbtn" id="btnFlag" onclick="toggleFlag()">🔖 Zakładka</button>
+      <button class="btn ghost" id="btnReveal" onclick="reveal()">Pokaż odpowiedź</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" onclick="endSession(true)">Zakończ</button>
+      <button class="btn primary" id="btnNext" onclick="nextQ()">Dalej ▸</button>
+    </div>
+    <p class="small muted" style="margin:14px 0 0">Skróty: <kbd>1</kbd>–<kbd>4</kbd> lub <kbd>A</kbd>–<kbd>D</kbd> odpowiedź · <kbd>Enter</kbd> / <kbd>→</kbd> dalej · <kbd>←</kbd> wstecz · <kbd>F</kbd> zakładka</p>
+  </div>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section id="view-result" class="hidden">
+  <h1>Wynik sesji</h1>
+  <div class="card">
+    <div class="score">
+      <div class="ring" id="ring"><span id="ringTxt">0%</span></div>
+      <div style="flex:1;min-width:200px">
+        <div class="verdict" id="verdict">—</div>
+        <div class="muted small" id="resMeta"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" onclick="retryWrong()" id="btnRetryWrong">Powtórz błędne</button>
+          <button class="btn" onclick="repeatSame()">Powtórz tę samą sesję</button>
+          <button class="btn ghost" onclick="go('home')">Nowa sesja</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="resSections"></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Przegląd pytań</h2>
+      <div class="opts" id="revFilter">
+        <button class="opt on" data-f="wrong">Błędne</button>
+        <button class="opt" data-f="all">Wszystkie</button>
+        <button class="opt" data-f="flag">Zakładki</button>
+      </div>
+    </div>
+    <div id="revList"></div>
+  </div>
+</section>
+
+<!-- ============ BROWSE ============ -->
+<section id="view-browse" class="hidden">
+  <h1>Przeglądarka pytań</h1>
+  <p class="sub">Szukaj w treści pytań i odpowiedzi, filtruj działy, oznaczaj zakładkami.</p>
+  <div class="card">
+    <input type="search" id="bqSearch" placeholder="Szukaj… (np. „QNH”, „korkociąg”, „PL010-0042”)" oninput="renderBrowse()">
+    <div class="row" style="margin-top:12px">
+      <select id="bqSec" onchange="renderBrowse()" style="flex:1;min-width:200px"></select>
+      <div class="opts" id="bqFilter">
+        <button class="opt on" data-f="all">Wszystkie</button>
+        <button class="opt" data-f="flag">🔖 Zakładki</button>
+        <button class="opt" data-f="wrong">❌ Błędne</button>
+        <button class="opt" data-f="unseen">✨ Nieprzerobione</button>
+        <button class="opt" data-f="noexpl">💡 Bez uzasadnienia</button>
+      </div>
+      <button class="btn sm ghost" id="bqAnsBtn" onclick="tgSimple('showAns');renderBrowse()">Pokaż odpowiedzi</button>
+    </div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <span class="small muted" id="bqCount"></span>
+    <div class="row">
+      <button class="btn sm ghost" onclick="bqPage(-1)">◂</button>
+      <span class="small muted" id="bqPage"></span>
+      <button class="btn sm ghost" onclick="bqPage(1)">▸</button>
+    </div>
+  </div>
+  <div id="bqList"></div>
+</section>
+
+<!-- ============ STATS ============ -->
+<section id="view-stats" class="hidden">
+  <h1>Statystyki</h1>
+  <p class="sub">Dane liczone są ze wszystkich Twoich odpowiedzi — także tych udzielonych na innym urządzeniu.</p>
+  <div class="card">
+    <div class="kpi" id="kpi"></div>
+  </div>
+  <div class="card">
+    <h2>Opanowanie działów</h2>
+    <div class="bars" id="secBars"></div>
+    <p class="small muted" style="margin:12px 0 0">Pasek = odsetek pytań działu, na które ostatnia odpowiedź była poprawna.</p>
+  </div>
+  <div class="card">
+    <h2>Historia sesji</h2>
+    <div id="histWrap"></div>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="view-settings" class="hidden">
+  <h1>Ustawienia</h1>
+  <div class="card">
+    <h2>Wygląd</h2>
+    <div class="sw"><div><div class="lbl">Motyw</div><div class="hint">Jasny / ciemny / wg systemu</div></div>
+      <div class="opts" id="themeOpts">
+        <button class="opt" data-t="auto">Auto</button>
+        <button class="opt" data-t="light">Jasny</button>
+        <button class="opt" data-t="dark">Ciemny</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Dane i postęp</h2>
+    <p class="small muted">Wszystko trzymane jest w <code>localStorage</code> tej przeglądarki. Kopię zapasową możesz wyeksportować do pliku i wczytać na innym urządzeniu.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="exportData()">⬇ Eksportuj postęp (JSON)</button>
+      <label class="btn" style="cursor:pointer">⬆ Importuj postęp<input type="file" accept="application/json,.json" style="display:none" onchange="importData(this)"></label>
+      <button class="btn ghost" onclick="resetData()" style="color:var(--bad);border-color:var(--bad)">Wyczyść cały postęp</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>O aplikacji</h2>
+    <p class="small muted">
+      Baza: <b id="aboutTotal">—</b> pytań z 11 działów, wygenerowana z pliku „PPL(A) — Pytania do nauki offline”. Każde pytanie ma uzasadnienie poprawnej odpowiedzi.
+      Uzasadnienia odpowiedzi: <b id="aboutExpl">—</b>.
+      Postęp zapisuje się w tej przeglądarce, a po zalogowaniu kontem Google także w chmurze — dzięki temu ćwiczysz na telefonie i na komputerze w jednym miejscu.
+      Stronę możesz dodać do ekranu głównego telefonu.
+    </p>
+    <p class="small muted">Dwa pytania w źródle mają tylko trzy warianty odpowiedzi (A–C) — aplikacja pokazuje je zgodnie z oryginałem.</p>
+    <p class="small muted">Klucz odpowiedzi pochodzi z oryginalnego dokumentu i nie był weryfikowany merytorycznie. Uzasadnienia nie pochodzą z PDF-a — zostały napisane na potrzeby tej aplikacji jako pomoc w nauce; w razie wątpliwości sprawdź przepis lub podręcznik źródłowy.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js" crossorigin="anonymous"></script>
+<script>
+/* =================== DATA =================== */
+// ?v= podbijaj przy każdej zmianie banku pytań — inaczej przeglądarki
+// potrafią trzymać stary plik tygodniami
+const BANK_URL = 'ppl-pytania.json?v=1';
+let DATA = null, EXPL = {}, SECTIONS = [], ALL = [], BY_ID = {};
+const QID_RE = /^PL[0-9]{3}-[0-9]{4}$/;     // jedyny dopuszczalny kształt identyfikatora pytania
+
+function hydrate(data){
+  if(!data || !Array.isArray(data.sections)) throw new Error('bank:kształt');
+  DATA = data;
+  EXPL = (data.expl && typeof data.expl === 'object') ? data.expl : {};
+  SECTIONS = data.sections;
+  ALL = [];
+  SECTIONS.forEach(s=>s.questions.forEach(q=>{
+    if(!QID_RE.test(q.id)) return;           // odrzucamy, nie naprawiamy
+    ALL.push({id:q.id, n:q.n, sec:s.code, secName:s.name, q:q.q, a:q.a, k:q.k});
+  }));
+  BY_ID = Object.fromEntries(ALL.map(q=>[q.id,q]));
+  if(!ALL.length) throw new Error('bank:pusty');
+}
+const LETTERS = ['A','B','C','D'];
+
+/* =================== STORAGE =================== */
+const LS = {
+  get(k,d){ try{const v=localStorage.getItem(k); return v?JSON.parse(v):d;}catch(e){return d;} },
+  set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} },
+  del(k){ try{localStorage.removeItem(k);}catch(e){} }
+};
+const THEME_KEY = 'biblioteczka-gier-theme';   // wspólny z index.html
+let cfg   = Object.assign({theme:(localStorage.getItem(THEME_KEY)||'dark'),shuffle:true,shuffleA:false,instant:true,smart:true,showAns:false,autoNext:false,whyAuto:true,
+                           mode:'learn',count:20,time:30,pass:75,secs:[]}, LS.get('ppl.cfg',{}));
+let stats = Object.assign({q:{},sessions:[]}, LS.get('ppl.stats',{}));
+let flags = LS.get('ppl.flags',[]);
+let notes = LS.get('ppl.notes',{});          // własne notatki użytkownika do pytań
+// znaczniki czasu potrzebne do scalania między urządzeniami (kto zmienił później, ten wygrywa)
+let flagMeta = LS.get('ppl.flagMeta',{});    // id -> {v:0|1, t:ms}
+let noteMeta = LS.get('ppl.noteMeta',{});    // id -> t
+const saveFlagMeta = ()=>LS.set('ppl.flagMeta',flagMeta);
+const saveNoteMeta = ()=>LS.set('ppl.noteMeta',noteMeta);
+let S = null;                         // aktywna sesja
+let lastResult = null;
+
+const saveCfg   = ()=>{ cfg.t = Date.now(); LS.set('ppl.cfg',cfg); Sync.touchCfg(); };
+const saveStats = ()=>LS.set('ppl.stats',stats);
+const saveFlags = ()=>LS.set('ppl.flags',flags);
+const saveNotes = ()=>LS.set('ppl.notes',notes);
+const saveSess  = ()=>{ if(S && !S.done) LS.set('ppl.session',S); };
+
+/* =================== HELPERS =================== */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(s){ // escape + przywróć dozwolone znaczniki sub/sup
+  return esc(s)
+    .replace(/\[\[sub\]\]/g,'<sub>').replace(/\[\[\/sub\]\]/g,'</sub>')
+    .replace(/\[\[sup\]\]/g,'<sup>').replace(/\[\[\/sup\]\]/g,'</sup>');
+}
+/* --- panel „Dlaczego ta odpowiedź?” --- */
+function whyBlock(q,o={}){
+  const e = EXPL[q.id];
+  const keyLine = o.showKey ?
+    `<p class="keyline">Poprawna odpowiedź: <em>${LETTERS[q.k]}. ${fmt(q.a[q.k])}</em></p>` : '';
+  const body = e
+    ? `<p>${fmt(e)}</p>`
+    : `<p class="none">Do tego pytania nie ma jeszcze gotowego uzasadnienia — dopisz własne poniżej, żeby wracało przy każdej powtórce.</p>`;
+  return `<div class="why">
+    <h4>💡 Dlaczego ta odpowiedź</h4>
+    ${keyLine}${body}
+    ${e?'<span class="why-src">Uzasadnienie opracowane do tej aplikacji; klucz odpowiedzi pochodzi z oryginalnego PDF-a.</span>':''}
+    ${noteBox(q.id)}
+  </div>`;
+}
+function noteBox(id){
+  const v = notes[id]||'';
+  return `<div class="notebox">
+    <div class="lbl">📝 Moja notatka <span class="saved" id="saved-${id}">zapisano</span></div>
+    <textarea placeholder="Np. własnymi słowami: skąd to wynika, z czym to mylisz…"
+      oninput="setNote('${id}',this.value)">${esc(v)}</textarea>
+  </div>`;
+}
+let noteTimer=null;
+function setNote(id,v){
+  if(v.trim()) notes[id]=v; else delete notes[id];
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(()=>{
+    saveNotes(); noteMeta[id] = Date.now(); saveNoteMeta(); Sync.touchNote(id);
+    const s = $('saved-'+id);
+    if(s){ s.classList.add('on'); setTimeout(()=>s.classList.remove('on'),1200); }
+  },400);
+}
+function mmss(t){const m=Math.floor(t/60),s=t%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function qStat(id){return stats.q[id]||{s:0,c:0,w:0,last:null};}
+function $(id){return document.getElementById(id);}
+
+/* =================== THEME =================== */
+const MQ_LIGHT = (window.matchMedia
+  ? window.matchMedia('(prefers-color-scheme: light)')
+  : {matches:false, addEventListener(){}, addListener(){}});
+function applyTheme(){
+  const t = cfg.theme==='auto' ? (MQ_LIGHT.matches?'light':'dark') : cfg.theme;
+  document.body.classList.toggle('light', t==='light');
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}   // biblioteczka podchwyci ten sam wybór
+  $('themeBtn').textContent = t==='light'?'☀':'☾';
+  document.querySelectorAll('#themeOpts .opt').forEach(b=>b.classList.toggle('on',b.dataset.t===cfg.theme));
+}
+function toggleTheme(){
+  const cur = document.body.classList.contains('light') ? 'light' : 'dark';
+  cfg.theme = cur==='light'?'dark':'light'; saveCfg(); applyTheme();
+}
+if(MQ_LIGHT.addEventListener) MQ_LIGHT.addEventListener('change',()=>{if(cfg.theme==='auto')applyTheme();});
+
+/* =================== NAV =================== */
+function go(v){
+  ['home','quiz','result','browse','stats','settings'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo(0,0);
+  if(v==='stats') renderStats();
+  if(v==='browse') renderBrowse();
+  if(v==='home') updatePool();
+}
+
+/* =================== HOME =================== */
+function buildSecGrid(){
+  const g = $('secGrid');
+  g.innerHTML = SECTIONS.map(s=>{
+    const done = s.questions.filter(q=>qStat(q.id).last===1).length;
+    const pct  = Math.round(done/s.questions.length*100);
+    return `<label class="sec" data-code="${s.code}">
+      <input type="checkbox" value="${s.code}" onchange="onSecChange()">
+      <span class="nm">${esc(s.name)}
+        <span class="bar"><i style="width:${pct}%"></i></span>
+      </span>
+      <span class="ct">${done}/${s.questions.length}</span>
+    </label>`;
+  }).join('');
+  if(!cfg.secs.length) cfg.secs = SECTIONS.map(s=>s.code);
+  g.querySelectorAll('input').forEach(i=>{
+    i.checked = cfg.secs.includes(i.value);
+    i.closest('.sec').classList.toggle('on',i.checked);
+  });
+  const sel = $('bqSec');
+  sel.innerHTML = '<option value="">Wszystkie działy</option>' +
+    SECTIONS.map(s=>`<option value="${s.code}">${esc(s.name)} (${s.questions.length})</option>`).join('');
+}
+function onSecChange(){
+  cfg.secs = [...document.querySelectorAll('#secGrid input:checked')].map(i=>i.value);
+  document.querySelectorAll('#secGrid .sec').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+  saveCfg(); updatePool();
+}
+function pickAll(v){
+  document.querySelectorAll('#secGrid input').forEach(i=>i.checked=v);
+  onSecChange();
+}
+const MODE_HINT = {
+  learn:'Nauka: od razu widzisz, czy odpowiedź jest poprawna, i możesz podejrzeć klucz. Czas liczy się w górę.',
+  exam:'Egzamin: brak podpowiedzi, odliczanie czasu, wynik i omówienie błędów dopiero na końcu. Możesz wracać do pytań.',
+  wrong:'Moje błędy: tylko pytania, na które ostatnio odpowiedziałeś źle (w wybranych działach).',
+  flagged:'Zakładki: tylko pytania oznaczone 🔖 do powtórki.',
+  unseen:'Nowe pytania: tylko te, których jeszcze nigdy nie widziałeś.'
+};
+function pool(){
+  const secs = cfg.secs.length?cfg.secs:SECTIONS.map(s=>s.code);
+  let p = ALL.filter(q=>secs.includes(q.sec));
+  if(cfg.mode==='wrong')   p = p.filter(q=>qStat(q.id).last===0);
+  if(cfg.mode==='flagged') p = p.filter(q=>flags.includes(q.id));
+  if(cfg.mode==='unseen')  p = p.filter(q=>qStat(q.id).s===0);
+  return p;
+}
+function updatePool(){
+  const p = pool();
+  const n = cfg.count===0 ? p.length : Math.min(cfg.count,p.length);
+  $('poolInfo').textContent = p.length ? `Dostępnych pytań: ${p.length} → w sesji: ${n}` : 'Brak pytań dla tych kryteriów';
+  $('modeHint').textContent = MODE_HINT[cfg.mode];
+  document.querySelectorAll('#modeOpts .opt').forEach(b=>b.classList.toggle('on',b.dataset.mode===cfg.mode));
+  document.querySelectorAll('#countOpts .opt').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.count));
+}
+document.querySelectorAll('#modeOpts .opt').forEach(b=>b.onclick=()=>{
+  cfg.mode=b.dataset.mode;
+  if(cfg.mode==='exam'){ cfg.instant=false; } else if(!cfg.instant){ cfg.instant=true; }
+  $('tgInstant').classList.toggle('on',cfg.instant);
+  saveCfg(); updatePool();
+});
+document.querySelectorAll('#countOpts .opt').forEach(b=>b.onclick=()=>{cfg.count=+b.dataset.n;saveCfg();updatePool();});
+document.querySelectorAll('#themeOpts .opt').forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.t;saveCfg();applyTheme();});
+function tg(el,key){ cfg[key]=!cfg[key]; el.classList.toggle('on',cfg[key]); saveCfg(); }
+function tgSimple(key){ cfg[key]=!cfg[key]; saveCfg(); $('bqAnsBtn').classList.toggle('on',cfg[key]); }
+$('timeLimit').oninput = e=>{cfg.time=+e.target.value||0;saveCfg();};
+$('passMark').oninput  = e=>{cfg.pass=Math.min(100,Math.max(1,+e.target.value||75));saveCfg();};
+
+/* =================== SESSION =================== */
+function weight(q){
+  if(!cfg.smart) return 1;
+  const st = qStat(q.id);
+  if(st.s===0) return 3;             // nigdy nie widziane
+  if(st.last===0) return 5;          // ostatnio błędne
+  if(st.w>0) return 2;               // kiedyś błędne
+  return 1;
+}
+function pickWeighted(arr,n){
+  const pool = arr.map(q=>({q,w:weight(q)*(0.5+Math.random())}));
+  pool.sort((a,b)=>b.w-a.w);
+  return pool.slice(0,n).map(x=>x.q);
+}
+function startSession(list){
+  let qs = list || pool();
+  if(!qs.length){ alert('Brak pytań spełniających wybrane kryteria. Zmień dział lub tryb.'); return; }
+  const n = cfg.count===0 ? qs.length : Math.min(cfg.count, qs.length);
+  qs = (cfg.shuffle||cfg.smart) && !list ? pickWeighted(qs,n) : qs.slice(0,n);
+  if(cfg.shuffle) shuffleArr(qs);
+  S = {
+    mode: cfg.mode, instant: cfg.mode==='exam'?false:cfg.instant, pass: cfg.pass,
+    limit: cfg.mode==='exam' ? cfg.time*60 : 0,
+    items: qs.map(q=>{
+      const order = cfg.shuffleA ? shuffleArr(q.a.map((_,i)=>i)) : q.a.map((_,i)=>i);
+      return {id:q.id, order, pick:null, revealed:false};
+    }),
+    i:0, started:Date.now(), elapsed:0, done:false
+  };
+  saveSess(); go('quiz'); renderQ(); startTimer();
+}
+function resumeSession(){
+  const s = LS.get('ppl.session',null);
+  if(!s){ dropSession(); return; }
+  S = s; go('quiz'); renderQ(); startTimer();
+}
+function dropSession(){ LS.del('ppl.session'); $('resumeBox').classList.add('hidden'); }
+function checkResume(){
+  const s = LS.get('ppl.session',null);
+  if(s && !s.done && s.items && s.items.length){
+    const ans = s.items.filter(x=>x.pick!==null).length;
+    $('resumeInfo').textContent = `Tryb: ${({learn:'Nauka',exam:'Egzamin',wrong:'Moje błędy',flagged:'Zakładki',unseen:'Nowe pytania'})[s.mode]||s.mode} · odpowiedzi ${ans}/${s.items.length} · ${new Date(s.started).toLocaleString('pl-PL')}`;
+    $('resumeBox').classList.remove('hidden');
+  }
+}
+
+/* ---- timer ---- */
+let timerId=null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(()=>{
+    if(!S||S.done) return;
+    S.elapsed++;
+    const t = S.limit ? S.limit - S.elapsed : S.elapsed;
+    const el = $('qTimer');
+    el.textContent = mmss(Math.max(0,t));
+    el.classList.toggle('low', !!S.limit && t<=60);
+    if(S.limit && t<=0){ clearInterval(timerId); endSession(false,true); }
+    if(S.elapsed%10===0) saveSess();
+  },1000);
+}
+
+/* ---- render question ---- */
+function cur(){ return S.items[S.i]; }
+function renderQ(){
+  const it = cur(), q = BY_ID[it.id];
+  $('qPos').textContent  = `${S.i+1} / ${S.items.length}`;
+  $('qSec').textContent  = q.secName;
+  $('qId').textContent   = q.id;
+  $('progBar').style.width = ((S.i)/S.items.length*100)+'%';
+  $('qText').innerHTML   = fmt(q.q);
+  const answered = S.items.filter(x=>x.pick!==null).length;
+  const correct  = S.items.filter(x=>x.pick!==null && x.pick===BY_ID[x.id].k).length;
+  $('qScore').textContent = S.instant ? `✔ ${correct}/${answered}` : `odpowiedzi: ${answered}/${S.items.length}`;
+  $('qTimer').textContent = mmss(S.limit?Math.max(0,S.limit-S.elapsed):S.elapsed);
+
+  const showResult = (S.instant && it.pick!==null) || it.revealed;
+  $('qAnswers').innerHTML = it.order.map((orig,pos)=>{
+    const isPick = it.pick===orig, isKey = q.k===orig;
+    let cls='ans';
+    if(showResult){
+      cls+=' locked';
+      if(isKey) cls+=' ok';
+      else if(isPick) cls+=' bad';
+    } else if(isPick) cls+=' sel';
+    return `<button class="${cls}" onclick="pick(${orig})">
+      <span class="ltr">${LETTERS[pos]}</span><span>${fmt(q.a[orig])}</span></button>`;
+  }).join('');
+
+  const fb = $('qFeedback');
+  let head = '';
+  if(showResult && it.pick!==null){
+    head = it.pick===q.k
+      ? `<div class="fb ok">✔ Poprawnie</div>`
+      : `<div class="fb bad">✘ Błędnie — poprawna odpowiedź: ${LETTERS[it.order.indexOf(q.k)]}. ${fmt(q.a[q.k])}</div>`;
+  } else if(it.revealed){
+    head = `<div class="fb ok">Poprawna odpowiedź: ${LETTERS[it.order.indexOf(q.k)]}. ${fmt(q.a[q.k])}</div>`;
+  }
+  if(head && (showResult || it.revealed)){
+    const openByDefault = cfg.whyAuto || (it.pick!==null && it.pick!==q.k) || it.whyOpen;
+    fb.innerHTML = head + (openByDefault
+      ? whyBlock(q)
+      : `<button class="btn sm ghost" style="margin-top:6px" onclick="openWhy()">💡 Dlaczego ta odpowiedź?</button>`);
+  } else fb.innerHTML='';
+
+  $('btnPrev').disabled = S.i===0;
+  $('btnNext').textContent = S.i===S.items.length-1 ? 'Zakończ ▸' : 'Dalej ▸';
+  $('btnFlag').classList.toggle('on',flags.includes(q.id));
+  $('btnReveal').classList.toggle('hidden', !S.instant || showResult);
+  saveSess();
+}
+function pick(orig){
+  const it = cur(), q = BY_ID[it.id];
+  if(S.instant && it.pick!==null) return;          // w nauce odpowiedź jest ostateczna
+  const first = it.pick===null;
+  it.pick = orig;
+  if(S.instant && first) record(q.id, orig===q.k);   // w egzaminie liczy się odpowiedź końcowa
+  renderQ();
+  if(S.instant && cfg.autoNext && orig===q.k && S.i<S.items.length-1)
+    setTimeout(()=>{ if(S && !S.done && cur()===it) nextQ(); },700);
+}
+function record(id, ok){
+  const st = stats.q[id] || {s:0,c:0,w:0,last:null};
+  st.s++; ok?st.c++:st.w++; st.last = ok?1:0; st.t = Date.now();
+  stats.q[id]=st; saveStats(); Sync.touchQ(id);
+}
+function reveal(){ cur().revealed=true; renderQ(); }
+function openWhy(){ cur().whyOpen=true; renderQ(); }
+function toggleFlag(){
+  const id = cur().id;
+  const i = flags.indexOf(id);
+  i<0 ? flags.push(id) : flags.splice(i,1);
+  saveFlags(); markFlag(id); renderQ();
+}
+function nextQ(){ if(S.i<S.items.length-1){S.i++;renderQ();} else endSession(false); }
+function prevQ(){ if(S.i>0){S.i--;renderQ();} }
+
+/* ---- koniec sesji ---- */
+function endSession(ask, timeout){
+  if(ask){
+    const left = S.items.filter(x=>x.pick===null).length;
+    if(left && !confirm(`Pozostało ${left} pytań bez odpowiedzi. Zakończyć sesję?`)) return;
+  }
+  clearInterval(timerId);
+  S.done = true; LS.del('ppl.session');
+  const items = S.items.map(it=>{
+    const q = BY_ID[it.id];
+    return {id:it.id, pick:it.pick, ok:it.pick===q.k, q};
+  });
+  if(!S.instant) items.forEach(x=>{ if(x.pick!==null) record(x.id,x.ok); });
+  const correct = items.filter(x=>x.ok).length;
+  const pct = Math.round(correct/items.length*100);
+  const bySec = {};
+  items.forEach(x=>{
+    const s = bySec[x.q.sec] || (bySec[x.q.sec]={name:x.q.secName,t:0,c:0});
+    s.t++; if(x.ok) s.c++;
+  });
+  lastResult = {items, correct, total:items.length, pct, bySec, secs:S.elapsed, mode:S.mode, pass:S.pass, timeout};
+  stats.sessions.unshift({d:Date.now(), mode:S.mode, t:items.length, c:correct, secs:S.elapsed, pct});
+  stats.sessions = stats.sessions.slice(0,100);
+  saveStats(); Sync.pushSession(stats.sessions[0]);
+  renderResult();
+  go('result');
+}
+function renderResult(){
+  const r = lastResult, passed = r.pct>=r.pass;
+  $('ring').style.setProperty('--p', r.pct);
+  $('ring').style.background = `conic-gradient(${passed?'var(--ok)':'var(--bad)'} calc(${r.pct}*1%),var(--line) 0)`;
+  $('ringTxt').textContent = r.pct+'%';
+  $('verdict').textContent = passed ? '✔ Zaliczone' : '✘ Niezaliczone';
+  $('verdict').style.color = passed?'var(--ok)':'var(--bad)';
+  $('resMeta').innerHTML = `Poprawne: <b>${r.correct}/${r.total}</b> · próg: ${r.pass}% · czas: ${mmss(r.secs)}`
+    + (r.timeout?' · <b style="color:var(--bad)">czas minął</b>':'')
+    + `<br>Średnio ${(r.secs/r.total).toFixed(1)} s na pytanie`;
+  $('btnRetryWrong').disabled = r.correct===r.total;
+
+  $('resSections').innerHTML = '<h2>Wyniki wg działów</h2><table><tr><th>Dział</th><th class="num">Pytania</th><th class="num">Poprawne</th><th class="num">%</th></tr>'
+    + Object.values(r.bySec).map(s=>{
+        const p = Math.round(s.c/s.t*100);
+        return `<tr><td>${esc(s.name)}</td><td class="num">${s.t}</td><td class="num">${s.c}</td>
+        <td class="num" style="color:${p>=r.pass?'var(--ok)':'var(--bad)'};font-weight:700">${p}%</td></tr>`;
+      }).join('') + '</table>';
+  renderReview('wrong');
+}
+document.querySelectorAll('#revFilter .opt').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#revFilter .opt').forEach(x=>x.classList.toggle('on',x===b));
+  renderReview(b.dataset.f);
+});
+function renderReview(f){
+  const r = lastResult;
+  let list = r.items;
+  if(f==='wrong') list = list.filter(x=>!x.ok);
+  if(f==='flag')  list = list.filter(x=>flags.includes(x.id));
+  $('revList').innerHTML = list.length ? list.map(x=>qCard(x.q,{pick:x.pick,showAns:true})).join('')
+    : `<div class="empty">Brak pytań w tym widoku 🎉</div>`;
+}
+function retryWrong(){
+  const wrong = lastResult.items.filter(x=>!x.ok).map(x=>x.q);
+  if(!wrong.length) return;
+  cfg.count = 0; saveCfg();
+  startSession(wrong);
+}
+function repeatSame(){ startSession(lastResult.items.map(x=>x.q)); }
+
+/* ---- karta pytania (przegląd/wyniki) ---- */
+function qCard(q,o={}){
+  const st = qStat(q.id);
+  const flagged = flags.includes(q.id);
+  const showAns = o.showAns;
+  return `<div class="qitem" id="card-${q.id}">
+    <div class="hd">
+      <span class="pill">${q.id}</span>
+      <span class="pill">${esc(q.secName)}</span>
+      ${st.s?`<span class="pill" title="podejścia / poprawne">${st.c}/${st.s} ✔</span>`:'<span class="pill">nowe</span>'}
+      ${st.last===0?'<span class="pill" style="color:var(--bad)">ostatnio źle</span>':''}
+      <span style="flex:1"></span>
+      <button class="btn sm ghost ${flagged?'flagbtn on':''}" onclick="flagFromList('${q.id}')">${flagged?'🔖 w zakładkach':'🔖 zakładka'}</button>
+      ${showAns?'':`<button class="btn sm ghost" onclick="var c=this.closest('.qitem');c.querySelector('ul').classList.toggle('hidden');c.querySelector('ul').nextElementSibling.classList.toggle('hidden');this.textContent=this.textContent.indexOf('Pokaż')>=0?'Ukryj odpowiedź':'Pokaż odpowiedź'">Pokaż odpowiedź</button>`}
+    </div>
+    <div class="txt">${fmt(q.q)}</div>
+    <ul class="${showAns?'':'hidden'}">${q.a.map((t,i)=>{
+      let cls = i===q.k ? 'ok' : (o.pick===i ? 'bad' : '');
+      return `<li class="${cls}"><b>${LETTERS[i]}.</b><span>${fmt(t)}${i===q.k?' ✔':''}${o.pick===i&&i!==q.k?' ← Twoja odpowiedź':''}</span></li>`;
+    }).join('')}</ul>
+    <div class="${showAns?'':'hidden'}">${whyBlock(q)}</div>
+  </div>`;
+}
+function flagFromList(id){
+  const i = flags.indexOf(id);
+  i<0?flags.push(id):flags.splice(i,1);
+  saveFlags(); markFlag(id);
+  if(!$('view-browse').classList.contains('hidden')) renderBrowse();
+  else if(lastResult) renderReview(document.querySelector('#revFilter .opt.on').dataset.f);
+}
+
+/* =================== BROWSE =================== */
+let bqP = 0;
+const PAGE = 25;
+document.querySelectorAll('#bqFilter .opt').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#bqFilter .opt').forEach(x=>x.classList.toggle('on',x===b));
+  bqP=0; renderBrowse();
+});
+function bqPage(d){ bqP=Math.max(0,bqP+d); renderBrowse(); window.scrollTo(0,0); }
+function renderBrowse(){
+  const term = $('bqSearch').value.trim().toLowerCase();
+  const sec  = $('bqSec').value;
+  const f    = document.querySelector('#bqFilter .opt.on').dataset.f;
+  $('bqAnsBtn').classList.toggle('on',cfg.showAns);
+  let list = ALL;
+  if(sec) list = list.filter(q=>q.sec===sec);
+  if(f==='flag')   list = list.filter(q=>flags.includes(q.id));
+  if(f==='wrong')  list = list.filter(q=>qStat(q.id).last===0);
+  if(f==='unseen') list = list.filter(q=>qStat(q.id).s===0);
+  if(f==='noexpl') list = list.filter(q=>!EXPL[q.id]);
+  if(term) list = list.filter(q=>(q.id+' '+q.q+' '+q.a.join(' ')).toLowerCase().includes(term));
+  const pages = Math.max(1,Math.ceil(list.length/PAGE));
+  if(bqP>=pages) bqP=pages-1;
+  $('bqCount').textContent = `${list.length} pytań`;
+  $('bqPage').textContent  = `${bqP+1} / ${pages}`;
+  $('bqList').innerHTML = list.length
+    ? list.slice(bqP*PAGE,(bqP+1)*PAGE).map(q=>qCard(q,{showAns:cfg.showAns})).join('')
+    : '<div class="empty">Nic nie znaleziono.</div>';
+}
+
+/* =================== STATS =================== */
+function renderStats(){
+  const seen = Object.keys(stats.q).length;
+  const tries = Object.values(stats.q).reduce((a,x)=>a+x.s,0);
+  const good  = Object.values(stats.q).reduce((a,x)=>a+x.c,0);
+  const mastered = Object.values(stats.q).filter(x=>x.last===1).length;
+  const acc = tries?Math.round(good/tries*100):0;
+  const timeAll = stats.sessions.reduce((a,s)=>a+s.secs,0);
+  $('kpi').innerHTML = `
+    <div><b>${seen}</b><span>przerobionych pytań z ${ALL.length}</span></div>
+    <div><b>${mastered}</b><span>opanowanych (ostatnio dobrze)</span></div>
+    <div><b>${acc}%</b><span>skuteczność ogółem</span></div>
+    <div><b>${tries}</b><span>wszystkich odpowiedzi</span></div>
+    <div><b>${flags.length}</b><span>zakładek</span></div>
+    <div><b>${Object.keys(notes).length}</b><span>własnych notatek</span></div>
+    <div><b>${mmss(timeAll)}</b><span>łączny czas nauki</span></div>`;
+  $('secBars').innerHTML = SECTIONS.map(s=>{
+    const m = s.questions.filter(q=>qStat(q.id).last===1).length;
+    const w = s.questions.filter(q=>qStat(q.id).last===0).length;
+    const p = Math.round(m/s.questions.length*100);
+    return `<div class="barrow"><div>${esc(s.name)}
+      <div class="small muted">${m} opanowanych · ${w} błędnych · ${s.questions.length-m-w} nietkniętych</div>
+      <div class="track"><i style="width:${p}%"></i></div></div>
+      <div class="num" style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${p}%</div></div>`;
+  }).join('');
+  $('histWrap').innerHTML = stats.sessions.length
+    ? '<table><tr><th>Data</th><th>Tryb</th><th class="num">Pytania</th><th class="num">Wynik</th><th class="num">Czas</th></tr>'
+      + stats.sessions.slice(0,25).map(s=>`<tr>
+          <td>${new Date(s.d).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})}</td>
+          <td>${({learn:'Nauka',exam:'Egzamin',wrong:'Błędy',flagged:'Zakładki',unseen:'Nowe'})[s.mode]||s.mode}</td>
+          <td class="num">${s.t}</td>
+          <td class="num" style="font-weight:700;color:${s.pct>=75?'var(--ok)':'var(--bad)'}">${s.pct}%</td>
+          <td class="num">${mmss(s.secs)}</td></tr>`).join('') + '</table>'
+    : '<div class="empty">Brak zapisanych sesji — rozpocznij naukę.</div>';
+}
+
+/* =================== IMPORT / EXPORT =================== */
+function exportData(){
+  const blob = new Blob([JSON.stringify({v:2,cfg,stats,flags,notes,exported:new Date().toISOString()},null,1)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ppl-postep-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(input){
+  const f = input.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const d = JSON.parse(rd.result);
+      if(d.stats) stats = Object.assign({q:{},sessions:[]},d.stats);
+      if(d.flags) flags = d.flags;
+      if(d.notes) notes = Object.assign(notes,d.notes);
+      if(d.cfg)   cfg   = Object.assign(cfg,d.cfg);
+      saveStats(); saveFlags(); saveNotes(); saveCfg();
+      alert('Postęp wczytany.'); location.reload();
+    }catch(e){ alert('Nie udało się wczytać pliku: '+e.message); }
+  };
+  rd.readAsText(f); input.value='';
+}
+function resetData(){
+  if(!confirm('Usunąć cały zapisany postęp, statystyki i zakładki? Tej operacji nie można cofnąć.')) return;
+  LS.del('ppl.stats'); LS.del('ppl.flags'); LS.del('ppl.session'); LS.del('ppl.notes');
+  stats={q:{},sessions:[]}; flags=[]; notes={};
+  alert('Postęp wyczyszczony.'); location.reload();
+}
+
+/* =================== KEYBOARD =================== */
+document.addEventListener('keydown',e=>{
+  if($('view-quiz').classList.contains('hidden')) return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const it = cur();
+  const k = e.key.toUpperCase();
+  const idx = '1234'.indexOf(e.key)>=0 ? '1234'.indexOf(e.key) : 'ABCD'.indexOf(k);
+  if(idx>=0 && idx<it.order.length){ e.preventDefault(); pick(it.order[idx]); return; }
+  if(e.key==='Enter'||e.key==='ArrowRight'){ e.preventDefault(); nextQ(); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); prevQ(); }
+  else if(k==='F'){ e.preventDefault(); toggleFlag(); }
+  else if(k==='R'&&S.instant){ e.preventDefault(); reveal(); }
+});
+window.addEventListener('beforeunload',()=>saveSess());
+
+
+/* =================== KONTO I SYNCHRONIZACJA ===================
+   Model uprawnień: Firebase Auth (Google). Dane postępu leżą pod /ppl/<uid>
+   i reguły Realtime Database dopuszczają odczyt oraz zapis wyłącznie właścicielowi
+   (auth.uid === uid). Konfiguracja Firebase poniżej jest jawna z założenia —
+   nie jest sekretem i nie chroni niczego sama z siebie; całe bezpieczeństwo
+   zapewniają reguły bazy. Tryb lokalny nie dotyka sieci w ogóle.
+================================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyAu8sK58k8fVDkAgh5NAqXi3HMw5TVJyfk",
+  authDomain: "biblioteka-gier-bc893.firebaseapp.com",
+  databaseURL: "https://biblioteka-gier-bc893-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "biblioteka-gier-bc893",
+  storageBucket: "biblioteka-gier-bc893.firebasestorage.app",
+  messagingSenderId: "126313772534",
+  appId: "1:126313772534:web:b1fffe5501ba4930b583d7"
+};
+
+const MAX_NOTE = 2000;        // twarde granice — te same co w regułach bazy
+const MAX_NAME = 60;
+const MAX_SESSIONS = 100;
+const LOCAL_ONLY_KEY = 'ppl.localOnly';
+
+function markFlag(id){
+  if(!QID_RE.test(id)) return;
+  flagMeta[id] = { v: flags.includes(id) ? 1 : 0, t: Date.now() };
+  saveFlagMeta(); Sync.touchFlag(id);
+}
+
+const Sync = {
+  uid:null, ref:null, ready:false, pending:null, timer:null, state:'local',
+
+  dot(state, title){
+    this.state = state;
+    const d = $('syncDot');
+    if(!d) return;
+    d.className = 'syncdot ' + state;
+    d.title = title || '';
+  },
+
+  /* ---- wysyłanie: zbieramy zmiany i wypychamy je jedną operacją ---- */
+  queue(path, value){
+    if(!this.ready) return;
+    (this.pending ||= {})[path] = value;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(()=>this.flush(), 1500);
+  },
+  flush(){
+    if(!this.ready || !this.pending) return;
+    const payload = this.pending; this.pending = null;
+    this.dot('busy','Zapisywanie…');
+    this.ref.update(payload)
+      .then(()=>this.dot('ok','Postęp zapisany w chmurze'))
+      .catch(err=>{
+        console.error('sync.update', err);                 // szczegóły tylko do konsoli
+        this.dot('off','Nie udało się zapisać — spróbuję ponownie');
+        this.pending = Object.assign(payload, this.pending || {});   // nie gubimy zmian
+      });
+  },
+  touchQ(id){ if(QID_RE.test(id) && stats.q[id]) this.queue('q/'+id, stats.q[id]); },
+  touchFlag(id){ if(QID_RE.test(id) && flagMeta[id]) this.queue('f/'+id, flagMeta[id]); },
+  touchNote(id){
+    if(!QID_RE.test(id)) return;
+    const x = (notes[id] || '').slice(0, MAX_NOTE);
+    this.queue('n/'+id, x ? { x, t: noteMeta[id] || Date.now() } : null);
+  },
+  touchCfg(){ this.queue('cfg', cfg); },
+  pushSession(s){ if(s) this.queue('hist/'+s.d, s); },
+
+  /* ---- scalanie: przy każdym pytaniu wygrywa nowszy znacznik czasu ---- */
+  merge(remote){
+    const r = remote || {};
+    let changed = false;
+
+    const rq = r.q || {};
+    for(const id in rq){
+      if(!QID_RE.test(id)) continue;
+      const a = rq[id], b = stats.q[id];
+      if(a && typeof a.t === 'number' && (!b || !(b.t >= a.t))){ stats.q[id] = a; changed = true; }
+    }
+    const rf = r.f || {};
+    for(const id in rf){
+      if(!QID_RE.test(id)) continue;
+      const a = rf[id], b = flagMeta[id];
+      if(!a || typeof a.t !== 'number') continue;
+      if(!b || b.t < a.t){
+        flagMeta[id] = a; changed = true;
+        const i = flags.indexOf(id);
+        if(a.v && i < 0) flags.push(id);
+        if(!a.v && i >= 0) flags.splice(i,1);
+      }
+    }
+    const rn = r.n || {};
+    for(const id in rn){
+      if(!QID_RE.test(id)) continue;
+      const a = rn[id];
+      if(!a || typeof a.t !== 'number' || typeof a.x !== 'string') continue;
+      if(!(noteMeta[id] >= a.t)){ notes[id] = a.x.slice(0, MAX_NOTE); noteMeta[id] = a.t; changed = true; }
+    }
+    if(r.cfg && typeof r.cfg.t === 'number' && !(cfg.t >= r.cfg.t)){
+      cfg = Object.assign(cfg, r.cfg); changed = true;
+    }
+    if(r.hist){
+      const byD = new Map(stats.sessions.map(s=>[s.d,s]));
+      for(const k in r.hist){ const s = r.hist[k]; if(s && typeof s.d === 'number') byD.set(s.d, s); }
+      stats.sessions = [...byD.values()].sort((a,b)=>b.d-a.d).slice(0, MAX_SESSIONS);
+      changed = true;
+    }
+    if(changed){ saveStats(); saveFlags(); saveFlagMeta(); saveNotes(); saveNoteMeta(); saveCfg(); }
+    return changed;
+  },
+
+  /* ---- pełny stan lokalny do wysłania po pierwszym scaleniu ---- */
+  snapshot(){
+    const q = {}, f = {}, n = {}, hist = {};
+    for(const id in stats.q) if(QID_RE.test(id)) q[id] = stats.q[id];
+    for(const id in flagMeta) if(QID_RE.test(id)) f[id] = flagMeta[id];
+    for(const id in notes){
+      if(!QID_RE.test(id)) continue;
+      const x = (notes[id] || '').slice(0, MAX_NOTE);
+      if(x) n[id] = { x, t: noteMeta[id] || Date.now() };
+    }
+    stats.sessions.slice(0, MAX_SESSIONS).forEach(s=>{ if(s && typeof s.d === 'number') hist[s.d] = s; });
+    return { q, f, n, hist, cfg };
+  },
+
+  async start(user){
+    this.uid = user.uid;
+    this.ref = firebase.database().ref('ppl/' + user.uid);
+    this.dot('busy','Pobieranie postępu…');
+    try{
+      const snap = await this.ref.once('value');
+      this.merge(snap.val());
+      this.ready = true;
+      await this.ref.update(Object.assign(this.snapshot(), {
+        profile: { name: String(user.displayName || '').slice(0, MAX_NAME), t: Date.now() }
+      }));
+      this.dot('ok','Postęp zsynchronizowany');
+    }catch(err){
+      console.error('sync.start', err);
+      this.ready = false;
+      this.dot('off','Brak połączenia z chmurą — ćwiczysz lokalnie');
+    }
+    refreshAfterSync();
+  },
+
+  stop(){
+    clearTimeout(this.timer);
+    this.ready = false; this.uid = null; this.ref = null; this.pending = null;
+    this.dot('local','Tryb lokalny');
+  }
+};
+
+/* ---- logowanie ---- */
+function gateError(msg){
+  const box = $('gateErr');
+  if(!box) return;
+  box.textContent = msg;          // textContent, nie innerHTML
+  box.hidden = !msg;
+}
+function inAppBrowser(){
+  return /FBAN|FBAV|Instagram|Slack|Line\/|Twitter|LinkedInApp|MicroMessenger/i.test(navigator.userAgent);
+}
+async function signIn(){
+  const btn = $('gBtn');
+  btn.disabled = true; gateError('');
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try{
+    await firebase.auth().signInWithPopup(provider);
+  }catch(err){
+    const code = err && err.code || '';
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment',
+        'auth/cancelled-popup-request','auth/popup-closed-by-user'].includes(code)){
+      try{ await firebase.auth().signInWithRedirect(provider); return; }
+      catch(e2){ console.error('signIn.redirect', e2); }
+    } else {
+      console.error('signIn', err);
+    }
+    btn.disabled = false;
+    gateError(inAppBrowser()
+      ? 'Logowanie nie działa w przeglądarce wbudowanej w aplikację. Otwórz tę stronę w Chrome lub Safari — w menu „⋯” wybierz „Otwórz w przeglądarce”.'
+      : 'Nie udało się zalogować. Sprawdź połączenie i spróbuj ponownie, albo ćwicz bez logowania.');
+  }
+}
+function signOutNow(){
+  Sync.stop();
+  firebase.auth().signOut().catch(err=>console.error('signOut', err));
+  LS.del(LOCAL_ONLY_KEY);
+  location.reload();
+}
+function openAccount(){
+  const u = firebase.auth().currentUser;
+  openSimpleModal(u
+    ? `Zalogowano jako <b>${esc(u.displayName || u.email || 'użytkownik')}</b>.<br><br>
+       Postęp, zakładki i notatki zapisują się w chmurze i są widoczne na każdym urządzeniu,
+       na którym zalogujesz się tym samym kontem. Nikt poza Tobą nie ma do nich dostępu.`
+    : `Ćwiczysz <b>bez logowania</b>. Postęp zapisuje się wyłącznie w tej przeglądarce
+       i nie przeniesie się na inne urządzenie.`, u);
+}
+function openSimpleModal(html, signedIn){
+  const w = document.createElement('div');
+  w.className = 'gate sheet';          // nakładka na stronę, nie pełnoekranowa brama
+  w.innerHTML = `<div class="gate-card" style="text-align:left">
+      <div class="eyebrow" style="text-align:center">KONTO</div>
+      <p style="margin:14px 0 18px">${html}</p>
+      ${signedIn
+        ? '<button class="btn ghost" id="mOut" style="width:100%;color:var(--txt);border-color:var(--line)">Wyloguj się</button>'
+        : '<button class="btn primary" id="mIn" style="width:100%">Zaloguj się kontem Google</button>'}
+      <button class="linklike" id="mClose">Zamknij</button>
+    </div>`;
+  document.body.appendChild(w);
+  const close = ()=>w.remove();
+  w.addEventListener('click', e=>{ if(e.target === w) close(); });
+  $('mClose').onclick = close;
+  if($('mOut')) $('mOut').onclick = signOutNow;
+  if($('mIn'))  $('mIn').onclick  = ()=>{ close(); LS.del(LOCAL_ONLY_KEY); location.reload(); };
+}
+
+/* odświeża widoki po zaciągnięciu danych z chmury */
+function refreshAfterSync(){
+  if(!DATA) return;
+  buildSecGrid(); updatePool(); checkResume();
+  if(!$('view-stats').classList.contains('hidden')) renderStats();
+  if(!$('view-browse').classList.contains('hidden')) renderBrowse();
+}
+
+/* =================== INIT =================== */
+function init(){
+  applyTheme(); buildSecGrid();
+  $('timeLimit').value = cfg.time;
+  $('passMark').value  = cfg.pass;
+  ['shuffle','shuffleA','instant','smart','autoNext','whyAuto'].forEach(k=>{
+    const el = $('tg'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(el) el.classList.toggle('on',!!cfg[k]);
+  });
+  $('aboutTotal').textContent = ALL.length;
+  const nE = Object.keys(EXPL).length;
+  $('aboutExpl').textContent = nE
+    ? `${nE} z ${ALL.length} pytań (${Math.round(nE/ALL.length*100)}%)`
+    : 'brak — dopisuj własne notatki przy pytaniach';
+  updatePool(); checkResume(); go('home');
+  // uchwyt diagnostyczny (konsola przeglądarki): PPL.cfg, PPL.stats, PPL.S …
+  window.PPL = {
+    get cfg(){return cfg}, get stats(){return stats}, get flags(){return flags}, get notes(){return notes}, get S(){return S},
+    get lastResult(){return lastResult}, get ALL(){return ALL}, get BY_ID(){return BY_ID},
+    get SECTIONS(){return SECTIONS}, get EXPL(){return EXPL}, get Sync(){return Sync},
+    fmt, pool, version:'2.0-jff'
+  };
+}
+
+/* =================== BOOTSTRAP =================== */
+function fatal(msg){
+  document.body.innerHTML =
+    '<div class="gate"><div class="gate-card">' +
+    '<div class="gate-mark">!</div><h1>Nie udało się uruchomić trenera</h1>' +
+    '<p>' + msg + '</p><a class="linklike" href="./">‹ Wróć do Biblioteczki Gier</a>' +
+    '</div></div>';
+}
+
+async function loadBank(){
+  const res = await fetch(BANK_URL);   // ETag GitHub Pages załatwia tanie odświeżanie
+  if(!res.ok) throw new Error('bank:' + res.status);
+  hydrate(await res.json());
+}
+
+function showApp(){
+  $('gate').hidden = true;
+  document.body.classList.remove('gated');
+  $('acct').hidden = false;
+  init();
+}
+
+(async function boot(){
+  applyTheme();
+  try{
+    await loadBank();
+  }catch(err){
+    console.error('boot.bank', err);
+    fatal('Nie udało się wczytać bazy pytań. Odśwież stronę — a jeśli to nie pomoże, ' +
+          'sprawdź, czy plik <code>ppl-pytania.json</code> leży obok tej strony.');
+    return;
+  }
+
+  $('bottomNav').addEventListener('click', e=>{
+    const b = e.target.closest('button.bn');
+    if(b) go(b.dataset.v);
+  });
+  $('gBtn').onclick = signIn;
+  $('localBtn').onclick = ()=>{ LS.set(LOCAL_ONLY_KEY, 1); Sync.dot('local','Tryb lokalny'); showApp(); };
+  $('acctBtn').onclick = openAccount;
+
+  if(LS.get(LOCAL_ONLY_KEY, 0)){        // użytkownik świadomie wybrał tryb lokalny
+    Sync.dot('local','Tryb lokalny');
+    showApp();
+    return;
+  }
+
+  // awaria sieci lub blokada skryptów nie może zostawić pustego ekranu:
+  // brama musi się pokazać, a trening ma działać lokalnie
+  function offlineGate(){
+    Sync.dot('off','Brak połączenia — tryb lokalny');
+    $('gate').hidden = false;
+    gateError('Nie udało się połączyć z usługą logowania — bywa tak przy blokadzie skryptów ' +
+              'lub słabym zasięgu. Możesz ćwiczyć bez logowania; postęp zostanie na tym urządzeniu.');
+  }
+  if(typeof firebase === 'undefined' || typeof firebase.auth !== 'function'
+     || typeof firebase.database !== 'function'){
+    offlineGate(); return;
+  }
+
+  try{
+    firebase.initializeApp(firebaseConfig);
+    let shown = false;
+    firebase.auth().onAuthStateChanged(async user=>{
+      if(user){
+        if(!shown){ shown = true; showApp(); }
+        $('acctWho').textContent = user.displayName || user.email || '';
+        if(user.photoURL){ $('acctImg').src = user.photoURL; $('acctImg').hidden = false; }
+        await Sync.start(user);
+      }else if(!shown){
+        $('gate').hidden = false;
+      }
+    }, err=>{ console.error('boot.auth', err); if(!shown) offlineGate(); });
+
+    firebase.auth().getRedirectResult().catch(err=>{
+      console.error('boot.redirect', err);
+      gateError('Logowanie nie zostało dokończone. Spróbuj jeszcze raz albo ćwicz bez logowania.');
+    });
+  }catch(err){
+    console.error('boot.firebase', err);
+    offlineGate();
+  }
+})();
+</script>
+</body>
+</html>
