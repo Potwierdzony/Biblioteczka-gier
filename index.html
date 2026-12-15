@@ -2134,7 +2134,7 @@ function parsePlayersMax(p) {
 function sortGames(list) {
   const arr = [...list];
   if (sortBy === "name") arr.sort((a, b) => a.name.localeCompare(b.name, "pl"));
-  else if (sortBy === "popularity") arr.sort((a, b) => (b.history || []).length - (a.history || []).length);
+  else if (sortBy === "popularity") arr.sort((a, b) => loanCountOf(b) - loanCountOf(a) || a.name.localeCompare(b.name, 'pl'));
   else if (sortBy === "duration") arr.sort((a, b) => parseDurationHours(a.duration) - parseDurationHours(b.duration));
   else if (sortBy === "players") arr.sort((a, b) => parsePlayersMax(a.players) - parsePlayersMax(b.players));
   return arr;
@@ -2172,7 +2172,7 @@ function reservationBadgeHtml(g, extraStyle) {
 
 function cardHtml(g) {
   const overdue = g.status === 'borrowed' && g.dueDate && daysUntil(g.dueDate) < 0;
-  const loanCount = (g.history || []).length;
+  const loanCount = loanCountOf(g);
   const nextRes = nextReservation(g);
   const resBadge = reservationBadgeHtml(g);
   const statusHtml = g.status === 'available'
@@ -2246,12 +2246,9 @@ function updateStats() {
   const box = document.getElementById('statsRow');
   if (games.length === 0) { box.style.display = 'none'; return; }
 
-  // Najpopularniejsza gra (najwięcej wypożyczeń w historii)
-  let popular = null;
-  games.forEach(g => {
-    const c = (g.history || []).length;
-    if (c > 0 && (!popular || c > popular.count)) popular = { name: g.name, count: c };
-  });
+  // Najpopularniejsza gra — liczona tak samo jak w rankingu (zakończone + trwające wypożyczenia)
+  const top = statsCompute().topGames;
+  const popular = top.length ? { names: top.filter(t => t[1] === top[0][1]).map(t => t[0]), count: top[0][1] } : null;
 
   // Najdłużej wypożyczona obecnie
   let longest = null;
@@ -2264,10 +2261,10 @@ function updateStats() {
 
   // Łączna liczba wypożyczeń w tym miesiącu
   const now = new Date();
-  const ym = now.toISOString().slice(0, 7);
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   let monthCount = 0;
   games.forEach(g => {
-    (g.history || []).forEach(h => { if ((h.borrowedDate || '').startsWith(ym)) monthCount++; });
+    histOf(g).forEach(h => { if ((h.borrowedDate || '').startsWith(ym)) monthCount++; });
     if (g.status === 'borrowed' && (g.borrowedDate || '').startsWith(ym)) monthCount++;
   });
 
@@ -2282,7 +2279,7 @@ function updateStats() {
       <div class="kpi ${over ? 'bad' : ''}"><div class="k-l">Po terminie</div><div class="k-v">${over}</div></div>
     </div>
     <div class="stat-sub">
-      <div class="stat-box"><div class="stat-label"><svg class="ic"><use href="#i-trophy"/></svg> Najpopularniejsza</div><div class="stat-value">${popular ? escapeHtml(popular.name) : '—'}</div></div>
+      <div class="stat-box"><div class="stat-label"><svg class="ic"><use href="#i-trophy"/></svg> Najpopularniejsza</div><div class="stat-value">${popular ? `${escapeHtml(popular.names.slice(0, 2).join(' i '))}${popular.names.length > 2 ? ` +${popular.names.length - 2}` : ''} <small style="opacity:.6;font-weight:500">· ${popular.count}×</small>` : '—'}</div></div>
       <div class="stat-box"><div class="stat-label"><svg class="ic"><use href="#i-hourglass"/></svg> Najdłużej wypożyczona</div><div class="stat-value">${longest ? escapeHtml(longest.name) + ` (${longest.days} dni)` : '—'}</div></div>
       <div class="stat-box"><div class="stat-label"><svg class="ic"><use href="#i-calendar"/></svg> Wypożyczeń w tym miesiącu</div><div class="stat-value">${monthCount}</div></div>
     </div>`;
@@ -2796,7 +2793,7 @@ function returnGame(id) {
 
 function openHistory(id) {
   const g = games.find(x => x.id === id);
-  const hist = (g.history || []).slice().reverse();
+  const hist = histOf(g).slice().reverse();
   const rows = hist.length
     ? hist.map(h => `<div class="history-row"><span style="display:flex;align-items:center;gap:6px;color:var(--ink)">${avatarHtml(h.borrower)}<b>${escapeHtml(h.borrower)}</b></span><span>${fmtDate(h.borrowedDate)} → ${fmtDate(h.returnedDate)}</span></div>`).join('')
     : `<div class="field-hint">Brak historii wypożyczeń.</div>`;
@@ -3091,7 +3088,7 @@ function openReservations(id) {
         cur.reservations.push(r);
       }
     }).then(updated => {
-      Object.assign(g, updated, { reservations: updated.reservations || [], history: updated.history || [] });
+      Object.assign(g, updated, { reservations: updated.reservations || [], history: histOf(updated) });
       renderResList();
       document.getElementById('f-res-name').value = '';
       document.getElementById('f-res-from').value = '';
@@ -3118,7 +3115,7 @@ function removeReservation(gameId, resId) {
 function openQuickActions(id) {
   const g = games.find(x => x.id === id);
   const overdue = g.status === 'borrowed' && g.dueDate && daysUntil(g.dueDate) < 0;
-  const loanCount = (g.history || []).length;
+  const loanCount = loanCountOf(g);
   openModal(`
     <div class="modal">
       ${g.hasCover ? `<img data-cover-id="${g.id}" alt="Okładka" style="width:100%; max-height:280px; object-fit:cover; display:block; background:var(--card-alt);">` : ''}
@@ -3198,6 +3195,7 @@ function openQr(id) {
 }
 
 // Historia wypożyczeń zawsze jako tablica (Firebase potrafi zwrócić obiekt, gdy w tablicy są „dziury”)
+function loanCountOf(g) { return histOf(g).length + (g && g.status === 'borrowed' && g.borrower ? 1 : 0); }
 function histOf(g) { const h = g && g.history; return Array.isArray(h) ? h.filter(Boolean) : Object.values(h || {}).filter(Boolean); }
 function statsNameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 
